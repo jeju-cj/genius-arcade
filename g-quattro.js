@@ -64,7 +64,7 @@ function mount(root,ctx){
     <details class="rules"><summary>게임 규칙</summary><ul>
       <li>빨강·파랑·노랑·초록 1~10과 제로 1장, 모두 41장. 나와 상대는 4장, 나머지 캐릭터는 3장씩 받아요.</li>
       <li>4턴 동안 매 턴 카드 1장을 공개하고, 그 뒤 캐릭터들과 한 장씩 교환할 수 있어요. 같은 캐릭터와는 한 번만, 공개한 카드는 교환할 수 없어요.</li>
-      <li>색과 숫자가 모두 다른 4장이 콰트로예요. 둘 다 완성하면 숫자 합이 큰 쪽, 한 명만 완성하면 그쪽이 이겨요. 둘 다 못 하면 숫자 합으로 정해요(아케이드 규칙).</li>
+      <li>색과 숫자가 <b>모두</b> 다른 4장이 콰트로예요. 색만 다르고 숫자가 겹치면(예: 빨강7·파랑7) 콰트로가 아니에요. 둘 다 완성하면 <b>숫자 합이 큰 쪽</b>, 한 명만 완성하면 그쪽이 이겨요. 둘 다 못 하면 숫자 합으로 정해요(아케이드 규칙).</li>
       <li>공개한 카드에 제로가 있으면 무조건 져요. 제로는 공개하기 전에 교환으로 넘기세요.</li>
       <li>캐릭터는 성격과 나에 대한 신뢰도에 따라 교환을 받아 주거나 거절해요. 몰래 상대 편인 캐릭터는 나쁜 카드를 줄 수도 있어요.</li></ul></details>
     <section style="margin-top:14px"><h3 style="margin:0 0 8px;font-size:18px">기록</h3><ul class="log" id="log"></ul></section></div>`;
@@ -199,7 +199,7 @@ function mount(root,ctx){
   function render(){
     $('opH').innerHTML=S.op.map(c=>c.open?`<div class="qc ${c.c} open">${c.c==='Z'?0:c.n}</div>`:`<div class="qc back">?</div>`).join('');
     $('myH').innerHTML=S.me.map((c,i)=>`<button class="qc ${c.c}${c.open?' open':''}${S.sel===i?' sel':''}" data-i="${i}" ${c.open||S.phase==='end'||S.phase==='wait'?'disabled':''} aria-label="${label(c)}">${c.c==='Z'?0:c.n}<small>${CN[c.c]}</small></button>`).join('');
-    $('myQ').textContent=isQ(S.me)?'콰트로 완성!':`색 ${new Set(S.me.filter(c=>c.c!=='Z').map(c=>c.c)).size}/4 · 숫자 ${new Set(S.me.filter(c=>c.c!=='Z').map(c=>c.n)).size}/4`;
+    $('myQ').textContent=(isQ(S.me)?'콰트로 완성!':`색 ${new Set(S.me.filter(c=>c.c!=='Z').map(c=>c.c)).size}/4 · 숫자 ${new Set(S.me.filter(c=>c.c!=='Z').map(c=>c.n)).size}/4 (색도 숫자도 모두 달라야 해요)`)+` · 숫자 합 ${sum(S.me)}${S.me.some(c=>c.c==='Z')?' · 제로 있음!':''}`;
     const ph=S.phase;
     $('phase').textContent=ph==='end'?'결과':ph==='open'?`${S.turn}턴 · 카드 공개`:ph==='trade'?`${S.turn}턴 · 교환 시간`:`${ON}가 교환하는 중…`;
     $('phaseSub').textContent=ph==='open'?(S.turn===4?'마지막 카드를 공개하면 결과가 나와요.':'공개할 카드를 고르세요. 공개한 카드는 더 이상 교환할 수 없어요.'):ph==='trade'?'캐릭터를 고르고, 줄 카드를 골라 교환을 제안하세요. 같은 캐릭터와는 한 번만 교환할 수 있어요.':'';
