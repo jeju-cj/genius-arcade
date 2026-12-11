@@ -25,7 +25,7 @@ function mount(root,ctx){
     <div class="npcs" id="grid"></div>
     <div class="row2" id="play" hidden><button class="act" id="pOk">임무 성공 카드</button><button class="act" id="pNg">임무 실패 카드</button></div>
     <button class="act go" id="go" style="width:100%;margin-top:12px"></button></section>
-    <div class="panel"><h3>조사</h3><p class="note" style="margin:0">아래에서 조사할 사람을 고른 뒤 심문하거나(임무마다 1번), 가넷 1개로 정체를 몰래 확인해요.</p>
+    <div class="panel"><h3>조사</h3><p class="note" style="margin:0">아래에서 조사할 사람을 고른 뒤 심문하거나, 가넷 1개로 정체를 몰래 확인해요.</p>
       <div class="chips" id="tgt"></div>
       <div class="tools"><button class="gbtn" id="ask">선택한 사람 심문하기</button><button class="gbtn" id="spy">가넷 1개로 정체 확인</button></div>
       <div class="chips" id="known"></div><div class="say" id="say" hidden></div></div>
@@ -109,14 +109,14 @@ function mount(root,ctx){
     K.finish(K.rankBy(id=>S.pts[id]),`${S.pts.me}점 (${isT('me')?'역적':'충신'})`,id=>`${S.pts[id]}점${isT(id)?' · 역적':''}`);
   }
   async function interrogate(){
-    const id=S.sel;if(!id||S.asked||S.phase==='end'||S.phase==='vote')return;
-    S.asked=true;const c=chOf(id);S.say=`${c.name}에게 묻는 중…`;render();
+    const id=S.sel;if(!id||S.asking||S.phase==='end'||S.phase==='vote')return;
+    S.asking=true;const c=chOf(id);S.say=`${c.name}에게 묻는 중…`;render();
     const hist=S.res.map((r,i)=>`임무${i+1} ${r==='ok'?'성공':'실패'}`).join(', ')||'아직 임무 없음';
     try{
       const j=await GA.ask(`너는 마피아식 추리 게임 "충신과 역적"의 캐릭터 "${c.name}"(성격: ${c.per})이다. 너의 비밀 정체는 ${isT(id)?'역적(들키면 안 되니 그럴듯하게 거짓말할 것)':'충신'}이다. 진행: ${hist}. 의심도가 ${susp(id)>.5?'높다':'낮다'}. 플레이어가 "당신 역적이죠?"라고 심문한다. 캐릭터 말투로 한국어 1~2문장, 40자 이내로 답하라. JSON만: {"say":"..."}`);
       const t=String(j.say||j.reply||'').slice(0,80)||GA.pick(susp(id)>.5?CANNED.y:CANNED.n);S.say=`${c.name}: "${t}"`;
     }catch(e){S.say=`${c.name}: "${GA.pick(susp(id)>.5?CANNED.y:CANNED.n)}"`}
-    S.log.unshift(`<b>심문</b> ${esc(S.say)}`);render();
+    S.asking=false;S.log.unshift(`<b>심문</b> ${esc(S.say)}`);render();
   }
   function spy(){const id=S.sel;if(!id||S.known[id]&&!S.known[id].startsWith('"')||S.phase==='end'||!ctx.spend(1))return;S.known[id]=isT(id)?'확인: 역적':'확인: 충신';S.log.unshift(`<b>조사</b> 가넷 1개로 ${nm(id)}의 정체를 확인했어요.`);render()}
   function render(){
@@ -137,7 +137,7 @@ function mount(root,ctx){
     $('go').textContent={team:'이 팀으로 출발',shown:'임무 진행',after:'다음 임무 준비 중…',vote:'지목 확정',end:'게임 끝'}[S.phase]||'';
     const canAsk=S.phase!=='end'&&S.phase!=='vote';
     $('tgt').innerHTML=ids.filter(id=>id!=='me').map(id=>`<button class="chip" data-t="${id}" style="${S.sel===id?'border-color:var(--gar2);background:rgba(212,33,63,.2)':''}" ${canAsk?'':'disabled'}>${nm(id)}${S.known[id]&&S.known[id].startsWith('확인')?' ✓':''}</button>`).join('');
-    $('ask').disabled=!canAsk||S.asked||!S.sel;$('ask').textContent=S.sel?`${chOf(S.sel).name} 심문하기`:'사람을 골라 심문하기';
+    $('ask').disabled=!canAsk||S.asking||!S.sel;$('ask').textContent=S.sel?`${chOf(S.sel).name} 심문하기`:'사람을 골라 심문하기';
     $('spy').disabled=!canAsk||!S.sel||ctx.gar<1||(S.known[S.sel]&&S.known[S.sel].startsWith('확인'));
     $('known').innerHTML=Object.entries(S.known).map(([id,t])=>`<span class="chip">${nm(id)}<small>${esc(t)}</small></span>`).join('');
     $('say').hidden=!S.say;$('say').textContent=S.say;

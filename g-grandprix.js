@@ -165,9 +165,9 @@ function restView(){
         <button class="act" data-a="loan" ${m.debt?'disabled':''}>가넷 1개 빌리기</button>
         ${m.debtTo===s.id?`<button class="act go" data-a="repay" ${m.gar<m.debt?'disabled':''} style="grid-column:1/-1">빌린 가넷 ${m.debt}개 갚기</button>`:''}
       </div>
-      <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">대화로 협상하기 (AI)${G.talked[s.id]?' · 이번 쉬는 시간에 이미 대화했어요':''}</summary>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">대화로 협상하기 (AI)</summary>
         <textarea id="gpMsg" maxlength="200" placeholder="예: 이번 메인매치 정보 같이 나누자. 데스매치 가게 되면 너는 절대 지목 안 할게."></textarea>
-        <button class="act" id="gpTalk" style="width:100%;margin-top:8px" ${G.talked[s.id]||ui.busy?'disabled':''}>말 걸기</button></details>
+        <button class="act" id="gpTalk" style="width:100%;margin-top:8px" ${ui.busy?'disabled':''}>말 걸기</button></details>
       <p class="reply" id="gpReply" aria-live="polite"></p></div>`:''}
     <h3 style="margin:18px 0 0;font-size:18px">가넷 은행</h3>
     <p class="note" style="margin:4px 0 0">맡기면 다음 쉬는 시간에 이자를 붙여 돌려받아요(2개당 +1, 최대 +3). 맡긴 가넷은 이번 라운드 경기에서 쓸 수 없고, 데스매치에서 지면 이긴 사람이 가져가요.</p>
@@ -205,7 +205,8 @@ function betray(id,why){
   news(`배신! ${ch(id).name}에게 ${why}. 소문이 퍼져 모두의 신뢰가 조금 떨어졌어요.`);
 }
 async function talk(){
-  const id=ui.sel,p=P(id),c=ch(id),msg=($('gpMsg').value||'').trim().slice(0,200);if(!msg||G.talked[id]||ui.busy)return;
+  const id=ui.sel,p=P(id),c=ch(id),msg=($('gpMsg').value||'').trim().slice(0,200);if(!msg||ui.busy)return;
+  $('gpMsg').value='';
   ui.busy=true;ui.reply=`${c.name}가 생각하는 중…`;$('gpReply').textContent=ui.reply;$('gpTalk').disabled=true;
   const prompt=`두뇌 서바이벌 '그랑프리'의 참가자 "${c.name}"를 연기해. 성격: ${c.per}. ${c.bio}\n`+
     `라운드 ${G.round}, 남은 인원 ${alive().length}명. 매 라운드 전원이 메인매치를 하고 꼴찌는 데스매치 상대를 지목해 1:1로 붙어, 지면 탈락해.\n`+

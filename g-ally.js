@@ -33,7 +33,7 @@ GA.allyPanel=o=>{
   const ctx=o.ctx,field=o.field,allies=o.allies,chOf=id=>field.find(c=>c.id===id);
   const trust=id=>GA.getTrust(id,T0[chOf(id).per]);
   const S={sel:null,feed:[],chats:0,busy:false,tried:new Set()};
-  const MAXA=field.length>=8?3:2,CHAT=4,canRec=!ctx.gp;
+  const MAXA=field.length>=8?3:2,canRec=!ctx.gp;
   const meAv=()=>ctx.me?GA.avatar({g:ctx.me.g,c1:ctx.me.c1,c2:ctx.me.c2}):'';
   const can=sg=>{try{return !sg.when||!!sg.when()}catch(e){return false}};
   const push=(id,text,cls)=>{S.feed.unshift({id,text,cls});S.feed=S.feed.slice(0,30)};
@@ -56,7 +56,8 @@ GA.allyPanel=o=>{
   }
   async function chat(){
     const inp=o.el.querySelector('#alMsg');const msg=(inp&&inp.value||'').trim().slice(0,160);
-    const id=S.sel||[...allies][0];if(!msg||!id||S.busy||S.chats>=CHAT)return;
+    const id=S.sel||[...allies][0];if(!msg||!id||S.busy)return;
+    if(inp)inp.value='';
     const c=chOf(id);S.busy=true;push('me',esc(msg),'me');push('sys',`${esc(c.name)}가 답하는 중…`);draw();
     const acts=o.signals.filter(can).map(s=>`"${s.k}": ${s.label}`).join(', ')||'없음';
     const prompt=`게임 '${o.game}'에서 플레이어와 연합인 캐릭터 "${c.name}"를 연기해. 성격: ${c.per}. ${c.bio||''}\n`+
@@ -70,7 +71,6 @@ GA.allyPanel=o=>{
       push(id,esc(String(r.reply||'').slice(0,120)));
       const k=String(r.do||'none');
       if(k!=='none'&&o.signals.some(s=>s.k===k&&can(s))){const res=o.onSignal(k)||{};push('sys',esc(res.fail||res.msg||`${c.name}가 움직였어요.`));o.onChange&&o.onChange()}
-      if(inp)inp.value='';
     }catch(e){push('sys',GA.askErr(e))}
     S.busy=false;draw();
   }
@@ -83,7 +83,7 @@ GA.allyPanel=o=>{
       ${allies.size?`<div class="mem">${mem}</div>`:`<p class="note" style="margin:6px 0 0">${canRec?'아직 연합이 없어요. 아래에서 캐릭터에게 연합을 제안해 보세요.':'그랑프리 쉬는 시간에 맺은 연합이 이 게임에 함께 들어와요. 지금은 연합이 없어요.'}</p>`}
       <ul class="help">${o.help.map(h=>`<li>${h}</li>`).join('')}</ul>
       ${allies.size&&o.signals.length?`<div class="sig">${o.signals.map(s=>`<button data-k="${s.k}" ${can(s)?'':'disabled'}>${esc(s.label)}</button>`).join('')}</div>`:''}
-      ${allies.size?`<div class="chat"><input id="alMsg" maxlength="160" placeholder="${S.sel?esc(chOf(S.sel).name)+'에게':'연합에게'} 말하기 (AI · ${CHAT-S.chats}번 남음)"><button id="alSend" ${S.busy||S.chats>=CHAT?'disabled':''}>보내기</button></div>`:''}
+      ${allies.size?`<div class="chat"><input id="alMsg" maxlength="160" placeholder="${S.sel?esc(chOf(S.sel).name)+'에게':'연합에게'} 말하기 (AI)"><button id="alSend" ${S.busy?'disabled':''}>보내기</button></div>`:''}
       ${rec}
       <ul class="feed">${S.feed.map(f=>`<li class="${f.cls||''}${f.id==='sys'?' sys':''}"><span class="av">${f.id==='me'?meAv():f.id==='sys'?'':GA.avatar(chOf(f.id))}</span><p>${f.id==='sys'?`<span>${f.text}</span>`:f.text}</p></li>`).join('')}</ul></div>`;
     const ni=el.querySelector('#alMsg');if(ni&&val)ni.value=val;

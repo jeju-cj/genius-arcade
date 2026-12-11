@@ -118,7 +118,7 @@ function mount(root,ctx){
   async function talk(){
     if(S.phase!=='trade'||S.busy)return;const id=S.npcSel,n=S.npc[id];const msg=$('msg').value.trim().slice(0,200);
     if(!n||n.usedP||S.sel<0||!msg)return;
-    S.busy=true;S.reply=`${n.ch.name}가 생각하는 중…`;render();
+    $('msg').value='';S.busy=true;S.reply=`${n.ch.name}가 생각하는 중…`;render();
     const offer=S.me[S.sel];
     const prompt=`서바이벌 카드게임 '콰트로'의 참가자 "${n.ch.name}"를 연기해. 성격: ${n.ch.per}. ${n.ch.bio}\n`+
       `상대 후보 "플레이어"가 너에게 카드 한 장을 주고 네 카드 한 장을 받고 싶어 해. 너는 콰트로를 맞출 필요가 없고, 관계와 이득만 따져.\n`+
