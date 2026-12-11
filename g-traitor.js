@@ -25,7 +25,8 @@ function mount(root,ctx){
     <div class="npcs" id="grid"></div>
     <div class="row2" id="play" hidden><button class="act" id="pOk">임무 성공 카드</button><button class="act" id="pNg">임무 실패 카드</button></div>
     <button class="act go" id="go" style="width:100%;margin-top:12px"></button></section>
-    <div class="panel"><h3>조사</h3><p class="note" style="margin:0">사람을 골라 심문하거나(임무마다 1번), 가넷 1개로 정체를 몰래 확인해요.</p>
+    <div class="panel"><h3>조사</h3><p class="note" style="margin:0">아래에서 조사할 사람을 고른 뒤 심문하거나(임무마다 1번), 가넷 1개로 정체를 몰래 확인해요.</p>
+      <div class="chips" id="tgt"></div>
       <div class="tools"><button class="gbtn" id="ask">선택한 사람 심문하기</button><button class="gbtn" id="spy">가넷 1개로 정체 확인</button></div>
       <div class="chips" id="known"></div><div class="say" id="say" hidden></div></div>
     <div id="ally"></div>
@@ -135,6 +136,7 @@ function mount(root,ctx){
     $('go').disabled=S.phase==='after'||S.phase==='end'||(S.phase==='team'&&S.team.length!==SIZES[S.m])||(S.phase==='vote'&&S.vote.size!==T);
     $('go').textContent={team:'이 팀으로 출발',shown:'임무 진행',after:'다음 임무 준비 중…',vote:'지목 확정',end:'게임 끝'}[S.phase]||'';
     const canAsk=S.phase!=='end'&&S.phase!=='vote';
+    $('tgt').innerHTML=ids.filter(id=>id!=='me').map(id=>`<button class="chip" data-t="${id}" style="${S.sel===id?'border-color:var(--gar2);background:rgba(212,33,63,.2)':''}" ${canAsk?'':'disabled'}>${nm(id)}${S.known[id]&&S.known[id].startsWith('확인')?' ✓':''}</button>`).join('');
     $('ask').disabled=!canAsk||S.asked||!S.sel;$('ask').textContent=S.sel?`${chOf(S.sel).name} 심문하기`:'사람을 골라 심문하기';
     $('spy').disabled=!canAsk||!S.sel||ctx.gar<1||(S.known[S.sel]&&S.known[S.sel].startsWith('확인'));
     $('known').innerHTML=Object.entries(S.known).map(([id,t])=>`<span class="chip">${nm(id)}<small>${esc(t)}</small></span>`).join('');
@@ -151,6 +153,7 @@ function mount(root,ctx){
   $('go').onclick=()=>{if(S.phase==='team'||S.phase==='shown')launch();else if(S.phase==='vote')finalVote()};
   $('pOk').onclick=()=>{if(S.phase==='play')resolve('ok')};
   $('pNg').onclick=()=>{if(S.phase==='play'&&isT('me'))resolve('ng')};
+  $('tgt').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b||b.disabled)return;S.sel=S.sel===b.dataset.t?null:b.dataset.t;render()};
   $('ask').onclick=interrogate;$('spy').onclick=spy;
   AP=K.panel({game:'충신과 역적',
     help:['연합은 처음에 자기 정체를 말해 줘요(역적이면 거짓말할 수 있어요).','"나를 팀에 넣어 줘": 연합이 왕이 되면 나를 임무 팀에 넣어요.','"의심 가는 사람?": 연합이 가장 의심하는 사람을 알려 줘요(임무마다 1번).','"같이 지목하자": 마지막 지목에서 연합이 내 지목을 그대로 따라요. 지목할 사람을 다 고른 뒤에 보내세요.'],
