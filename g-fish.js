@@ -19,6 +19,7 @@ function mount(root,ctx){
       <li>${R}라운드 동안 매번 고등어·갈치·참치·오징어 중 하나를 몰래 골라 팔아요.</li>
       <li>생선마다 그날 시장 판매액이 정해져 있고(고등어 ${Math.round(12*SC)}, 갈치 ${Math.round(18*SC)}, 참치 ${Math.round(26*SC)}, 오징어 ${Math.round(36*SC)}), 같은 생선을 고른 사람끼리 똑같이 나눠요(버림). 혼자 고르면 전부 가져가요.</li>
       <li>라운드마다 소식이 있어요: 어떤 생선은 풍어(판매액 1.5배), 어떤 생선은 폭락(0.5배).</li>
+      <li><b>연속 판매</b>: 바로 전 라운드와 같은 생선을 팔면 손님이 질려서 번 돈의 절반만 받아요.</li>
       <li>연합에게 팔 생선을 지시할 수 있어요(어길 수도 있어요). 캐릭터끼리도 담합해요.</li>
       <li>가넷 1개로 이번 라운드 다른 사람들이 지금 마음먹은 생선 분포를 엿볼 수 있어요.</li>
       <li>최종 코인 1위가 승리. 아케이드 규칙으로 재구성했어요.</li></ul></details>
@@ -30,14 +31,14 @@ function mount(root,ctx){
     const ev=GA.shuffle([0,1,2,3]);S.mul=[1,1,1,1];S.mul[ev[0]]=1.5;if(Math.random()<.7)S.mul[ev[1]]=.5;
     S.pots=FISH.map((f,i)=>Math.max(1,Math.round(f.pot*SC*S.mul[i])));
     /* AI 예정 선택 */
-    const est=S.prev?S.prev.slice():S.pots.map(p=>p/S.pots.reduce((a,b)=>a+b,0)*ids.length);
+    /* 판매액에 비례해 섞어 고르고(균형), 지난 라운드에 몰렸던 생선은 조금 피해요 */
+    const tot=S.pots.reduce((a,b)=>a+b,0),eq=S.pots.map(p=>p/tot*ids.length);
     S.plan={};
     for(const c of field){
-      const val=S.pots.map((p,i)=>p/(est[i]+1));
-      let f;
-      if(c.lv==='b'){const tot=S.pots.reduce((a,b)=>a+b,0);let r=Math.random()*tot;f=0;while(r>S.pots[f]){r-=S.pots[f];f++}}
-      else{const noise=c.lv==='p'?.25:.55;const sc=val.map(v=>v*(1+(Math.random()-.5)*noise*2));f=sc.indexOf(Math.max(...sc));
-        if(c.lv==='p'&&S.prev){const rt=S.prev.map((n,i)=>n/S.pots[i]),herd=rt.indexOf(Math.min(...rt));if(Math.random()<.35)f=herd}}
+      const k=c.lv==='p'?.6:c.lv==='a'?.35:0;
+      const lastF=P(c.id).h[P(c.id).h.length-1];
+      const w=S.pots.map((p,i)=>(i===lastF?(c.lv==='b'?.7:.35):1)*Math.pow(p,1.15)*Math.pow(S.prev?(eq[i]+.5)/(S.prev[i]+.5):1,k)*(c.lv==='b'?.5+Math.random():1));
+      let r=Math.random()*w.reduce((a,b)=>a+b,0),f=0;while(f<3&&r>w[f]){r-=w[f];f++}
       S.plan[c.id]=f;
     }
     for(const [a,b] of Object.entries(pairs))if(a<b&&S.plan[a]===S.plan[b]){const alt=[0,1,2,3].filter(i=>i!==S.plan[b]).sort((x,y)=>S.pots[y]-S.pots[x]);S.plan[a]=Math.random()<.6?alt[0]:alt[1]}
@@ -52,10 +53,11 @@ function mount(root,ctx){
     for(const c of field){let f=S.plan[c.id];if(allies.has(c.id)&&spreadF){if(betray(c.id,1.2)){bt.push(c.id);f=S.pick}else f=spreadF[si++%3]}else if(allies.has(c.id)&&S.aPick!==null){if(betray(c.id,1.2)){bt.push(c.id);const alt=[0,1,2,3].sort((x,y)=>S.pots[y]-S.pots[x]);f=alt[0]===S.aPick?alt[1]:alt[0]}else f=S.aPick}ch[c.id]=f}
     const cnt=[0,0,0,0];for(const id of ids)cnt[ch[id]]++;
     const pay=cnt.map((n,i)=>n?Math.floor(S.pots[i]/n):0);
-    for(const id of ids){P(id).coins+=pay[ch[id]];P(id).h.push(ch[id])}
+    /* 같은 생선을 연달아 팔면 손님이 질려서 절반만 벌어요 */
+    const got={};for(const id of ids){const h=P(id).h,rep=h.length&&h[h.length-1]===ch[id];got[id]=rep?Math.floor(pay[ch[id]]/2):pay[ch[id]];P(id).coins+=got[id];P(id).h.push(ch[id])}
     for(const b of bt){GA.setTrust(b,K.trust(b)-.05);S.log.unshift(`<b>${S.r+1}R</b> 배신! ${nm(b)}가 지시와 다른 생선을 팔았어요.`)}
     S.log.unshift(`<b>${S.r+1}R</b> ${FISH.map((f,i)=>`${f.n} ${cnt[i]}명·${pay[i]}`).join(' · ')} → 나는 ${FISH[S.pick].n} +${pay[S.pick]}`);
-    S.last={ch,cnt,pay};S.prev=cnt;S.phase='show';render();
+    S.last={ch,cnt,pay,got};S.prev=cnt;S.phase='show';render();
     later(()=>{S.r++;if(S.r>=R){S.phase='end';render();K.finish(K.rankBy(id=>P(id).coins),`${P('me').coins}코인`,id=>`${P(id).coins}코인`)}else round()},2800);
   }
   function render(){
@@ -68,9 +70,9 @@ function mount(root,ctx){
     $('allyP').hidden=!allies.size;$('peek').disabled=!pk||S.peek||ctx.gar<1;
     if(S.peek&&pk){const cnt=[0,0,0,0];for(const c of field)cnt[allies.has(c.id)&&S.aPick!==null?S.aPick:S.plan[c.id]]++;$('peekBox').innerHTML=FISH.map((f,i)=>`<span class="chip">${f.n} ${cnt[i]}명<small>나 빼고</small></span>`).join('')}else $('peekBox').innerHTML='';
     $('go').disabled=!pk||S.pick===null;$('go').textContent=pk?(S.pick===null?'팔 생선을 고르세요':`${FISH[S.pick].n} 팔기`):S.phase==='show'?'다음 라운드 준비 중…':'장사 끝';
-    $('result').textContent=show?`${FISH[S.last.ch.me].n}를 ${S.last.cnt[S.last.ch.me]}명이 골라서 +${S.last.pay[S.last.ch.me]}코인`:'';
+    $('result').textContent=show?`${FISH[S.last.ch.me].n}를 ${S.last.cnt[S.last.ch.me]}명이 골라서 +${S.last.got.me}코인${S.last.got.me<S.last.pay[S.last.ch.me]?' (연속 판매라 절반)':''}`:'';
     $('ldH').textContent=show?'이번 라운드 선택':'순위';
-    $('lead').innerHTML=show?K.table(ids.slice().sort((a,b)=>S.last.ch[a]-S.last.ch[b]).map(id=>({id,cells:[`<span style="color:${FISH[S.last.ch[id]].c}">${FISH[S.last.ch[id]].n}</span>`,`+${S.last.pay[S.last.ch[id]]}`]})))
+    $('lead').innerHTML=show?K.table(ids.slice().sort((a,b)=>S.last.ch[a]-S.last.ch[b]).map(id=>({id,cells:[`<span style="color:${FISH[S.last.ch[id]].c}">${FISH[S.last.ch[id]].n}</span>`,`+${S.last.got[id]}`]})))
       :K.table(rank.map((id,i)=>({id,n:i+1,cells:[P(id).h.map(f=>`<span style="color:${FISH[f].c}">●</span>`).join(''),`${P(id).coins}코인`]})));
     $('log').innerHTML=S.log.map(l=>`<li>${l}</li>`).join('')||'<li>장이 열렸어요.</li>';
   }
@@ -88,6 +90,6 @@ function mount(root,ctx){
 }
 GA.register({id:'fish',title:'생선가게',sub:'남들과 다른 생선을 골라야 돈이 되는 눈치 장사',desc:'같은 생선을 고른 사람끼리 판매액을 나눠요. 비싼 생선에 몰리면 손해. 연합끼리 나눠 맡는 담합이 핵심.',tags:['전원 참가','눈치','담합'],multi:true,field:true,
   art:`<svg viewBox="0 0 120 80"><path d="M18 40c14-18 44-18 60 0-16 18-46 18-60 0z" fill="#8fc2ff"/><path d="M78 40l18-14v28z" fill="#8fc2ff"/><circle cx="32" cy="37" r="3" fill="#081020"/><path d="M40 52c10-10 30-10 40 0" stroke="#f2c14e" stroke-width="4" fill="none" opacity=".6"/></svg>`,
-  rules:['매 라운드 고등어·갈치·참치·오징어 중 하나를 몰래 골라요.','같은 생선을 고른 사람끼리 그 생선 판매액을 나눠요. 비쌀수록 몰리기 쉬워요.','풍어·폭락 소식이 판매액을 바꿔요. 연합에게 생선을 지시할 수 있어요.','가넷 1개로 시장 분포를 엿볼 수 있어요. 최종 코인 1위가 승리.'],
+  rules:['매 라운드 고등어·갈치·참치·오징어 중 하나를 몰래 골라요.','같은 생선을 고른 사람끼리 그 생선 판매액을 나눠요. 비쌀수록 몰리기 쉬워요.','풍어·폭락 소식이 판매액을 바꾸고, 같은 생선을 연달아 팔면 절반만 벌어요. 연합에게 생선을 지시할 수 있어요.','가넷 1개로 시장 분포를 엿볼 수 있어요. 최종 코인 1위가 승리.'],
   opts:[{k:'rounds',l:'라운드',v:[[4,'4라운드'],[5,'5라운드'],[6,'6라운드']],d:5}],mount});
 }
