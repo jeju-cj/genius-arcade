@@ -259,11 +259,14 @@ function simMain(){return alive().map(p=>({id:p.id,s:str(p.id)*(.5+Math.random()
 function mainDone(rank,scores){
   rank=rank.filter(id=>P(id)&&P(id).alive);const n=rank.length;G.mainRank=rank;G.mainScores=scores||null;
   rank.forEach((id,i)=>{P(id).gar+=MAINREW(i,n)});
+  /* 탈락 후보: 징표가 없는 사람 중 가장 낮은 순위. 징표가 있으면 꼴찌여도 살아남아요 */
+  const saved=[];let ci=n-1;while(ci>0&&P(rank[ci]).tok){saved.push(rank[ci]);ci--}
   const w=P(rank[0]);w.tok=true;w.mw++;
-  const cand=rank[n-1];
+  const cand=rank[ci];
+  for(const id of saved)news(`${nm(id)}는 꼴찌였지만 생명의 징표로 탈락 후보를 피했어요.`,id==='me');
   for(const id of rank){const p=P(id);if(id===cand){p.streak=0;continue}p.streak=(p.streak||0)+1;if(p.streak%3===0){p.gar++;if(id==='me')news(`꼴찌를 ${p.streak}라운드 연속 피해서 생존 보너스 가넷 +1!`,true)}}
   G.dm={cand,opp:null,game:null,res:null,why:''};
-  news(`메인매치 1위 ${nm(rank[0])} (생명의 징표 2개) · 꼴찌 ${nm(cand)}가 탈락 후보가 됐어요.`,rank[0]==='me');
+  news(`메인매치 1위 ${nm(rank[0])} (생명의 징표 2개) · ${saved.length?'징표가 없는 사람 중 최하위':'꼴찌'} ${nm(cand)}가 탈락 후보가 됐어요.`,rank[0]==='me');
   G.gift=rank[0]==='me'?'me':null;G.offer=null;
   if(rank[0]!=='me')npcGift(rank[0]);
   if(!G.gift&&!G.offer&&cand!=='me')npcPick();
@@ -316,10 +319,10 @@ function myPick(id){
 }
 function mainResView(){
   const n=G.mainRank.length,D=G.dm;
-  const rows=`<table class="stand"><tbody>${G.mainRank.map((id,i)=>`<tr class="${id==='me'?'me':''}${i===n-1?' danger':''}"><td class="r" style="width:2em">${i+1}</td><td><span class="nm"><span class="av">${av(id)}</span>${esc(nm(id))}${i===0?' <span class="tok">징표 ×2</span>':''}${i===n-1?' <span class="cand">후보</span>':''}</span></td><td class="r">${G.mainScores&&G.mainScores[id]?esc(G.mainScores[id]):''}</td><td class="r">가넷 +${MAINREW(i,n)}</td></tr>`).join('')}</tbody></table><p class="note" style="margin:6px 0 0">순위와 탈락 후보는 이번 메인매치 점수로만 정해져요. 가진 가넷 수와는 상관없어요. 점수가 같으면 게임마다 정한 보조 기준(남은 코인 등)으로, 그래도 같으면 추첨으로 가려요.</p>`;
+  const rows=`<table class="stand"><tbody>${G.mainRank.map((id,i)=>`<tr class="${id==='me'?'me':''}${id===G.dm.cand?' danger':''}"><td class="r" style="width:2em">${i+1}</td><td><span class="nm"><span class="av">${av(id)}</span>${esc(nm(id))}${i===0?' <span class="tok">징표 ×2</span>':''}${id===G.dm.cand?' <span class="cand">후보</span>':(i===n-1?' <span class="tok">징표로 생존</span>':'')}</span></td><td class="r">${G.mainScores&&G.mainScores[id]?esc(G.mainScores[id]):''}</td><td class="r">가넷 +${MAINREW(i,n)}</td></tr>`).join('')}</tbody></table><p class="note" style="margin:6px 0 0">순위와 탈락 후보는 이번 메인매치 점수로만 정해져요. 가진 가넷 수와는 상관없어요. 점수가 같으면 게임마다 정한 보조 기준(남은 코인 등)으로, 그래도 같으면 추첨으로 가려요.</p>`;
   let pick='';
   if(G.gift==='me'){
-    pick=`<div class="dm" style="border-color:#9ff0e0;background:rgba(159,240,224,.08)"><b style="font-family:'Black Han Sans';font-size:24px">징표 하나를 넘길 수 있어요</b><p class="note">1위 보상으로 생명의 징표 2개를 받았어요. 하나는 내가 이번 라운드에 쓰고, 다른 하나는 누군가에게 넘겨 데스매치 지목에서 지켜 주거나, 다음 라운드용으로 보관할 수 있어요. 탈락 후보에게는 줄 수 없어요.</p>
+    pick=`<div class="dm" style="border-color:#9ff0e0;background:rgba(159,240,224,.08)"><b style="font-family:'Black Han Sans';font-size:24px">징표 하나를 넘길 수 있어요</b><p class="note">1위 보상으로 생명의 징표 2개를 받았어요. 하나는 내가 이번 라운드에 쓰고, 다른 하나는 누군가에게 넘겨 데스매치 지목에서 지켜 주거나, 다음 라운드용으로 보관할 수 있어요. 보관한 징표는 다음 라운드에 꼴찌를 해도 탈락 후보를 막아 줘요. 탈락 후보에게는 줄 수 없어요.</p>
       <div class="chooser" id="cG" style="justify-content:center"><button data-id="me">보관 (다음 라운드 내 보호)</button>${giftable().filter(p=>p.id!=='me').map(p=>`<button data-id="${p.id}"><span class="av">${av(p.id)}</span>${esc(nm(p.id))}${p.ally?' (연합)':''} 주기</button>`).join('')}</div>
       <p class="note" style="margin:10px 0 4px">또는 팔기: 위험한 캐릭터일수록 비싸게 사요.</p>
       <div class="chooser" id="cS" style="justify-content:center">${giftable().filter(p=>p.id!=='me'&&p.gar>=tokPrice(p.id)).map(p=>`<button data-id="${p.id}"><span class="av">${av(p.id)}</span>${esc(nm(p.id))}에게 가넷 ${tokPrice(p.id)}개에 팔기</button>`).join('')||'<span class="note">살 수 있는 사람이 없어요.</span>'}</div></div>`;
@@ -448,7 +451,8 @@ function simulateRest(){
   while(alive().length>4&&guard++<20){
     G.round++;for(const p of G.ps){p.tok=!!(p.keep&&p.alive);p.keep=false}
     const rank=simMain(),n=rank.length;rank.forEach((id,i)=>{P(id).gar+=MAINREW(i,n)});P(rank[0]).tok=true;P(rank[0]).mw++;
-    G.dm={cand:rank[n-1],opp:null};npcGift(rank[0]);npcPick();const w=sim(G.dm.cand,G.dm.opp),lo=w===G.dm.cand?G.dm.opp:G.dm.cand;
+    let ci=n-1;while(ci>0&&P(rank[ci]).tok)ci--;
+    G.dm={cand:rank[ci],opp:null};npcGift(rank[0]);npcPick();const w=sim(G.dm.cand,G.dm.opp),lo=w===G.dm.cand?G.dm.opp:G.dm.cand;
     P(lo).alive=false;P(lo).out=G.round;G.out.unshift(lo);P(w).gar+=P(lo).gar;P(lo).gar=0;news(`메인 1위 ${nm(rank[0])} · 데스매치 ${nm(G.dm.cand)} vs ${nm(G.dm.opp)} → ${nm(lo)} 탈락`);
   }
   const s=sorted();
