@@ -38,7 +38,7 @@ function best(nums,ops,T){
 function mount(root,ctx){
   const K=GA.mmKit(ctx),{field,ids,chOf,nm,allies,pairs,betray,later,$}=K;
   if(!document.getElementById('css-fx')){const st=document.createElement('style');st.id='css-fx';st.textContent=css;document.head.appendChild(st)}
-  const N=ctx.set.lots||Math.max(8,Math.round(ids.length*1.5)),COINS=20;
+  const N=ctx.set.lots||Math.max(8,Math.round(ids.length*1.5)),COINS=30,INC=3;
   root.innerHTML=`<div class="mm fx"><section class="table">
     <div class="top"><div><span class="note" style="margin:0">수식 경매 · <span id="lotL"></span></span><div class="tv">목표 <span id="tgt"></span></div></div><div class="note" style="margin:0;text-align:right">남은 코인 <b id="coins" style="color:var(--gold2);font-size:22px"></b><br>순위 <b id="rank"></b></div></div>
     <div class="tgt"><div class="lotc" id="lotc"><b id="lot"></b></div><div><strong>내 최선의 식</strong><div class="eq" id="eq"></div><small class="note" id="dist" style="margin:0"></small><div class="hand" id="hand"></div><div class="queue" id="queue"></div></div></div>
@@ -49,7 +49,7 @@ function mount(root,ctx){
     <div class="panel"><h3 id="ldH">순위</h3><table class="lead" id="lead"></table></div>
     <div id="ally"></div>
     <details class="rules"><summary>게임 규칙</summary><ul>
-      <li>목표 숫자가 공개돼요. 모두 숫자 카드 1장을 받고 코인 ${COINS}개로 시작해요. 숫자 하나로는 목표와 멀어서 묶음을 사야 순위가 올라가요.</li>
+      <li>목표 숫자가 공개돼요. 모두 숫자 카드 1장을 받고 코인 ${COINS}개로 시작해요. 묶음 경매가 하나 끝날 때마다 모두 코인 ${INC}개씩 더 받아요. 숫자 하나로는 목표와 멀어서 묶음을 사야 순위가 올라가요.</li>
       <li>'기호+숫자' 묶음(예: × 7) ${N}개가 하나씩 경매에 나와요. 묶음을 사면 식이 한 칸 길어져요. 모두 몰래 입찰하고, <b>남과 겹치지 않은 입찰 중 가장 높은 사람</b>이 그 금액을 내고 가져가요. 최고액끼리 겹치면 그다음 단독 최고액이 가져가요. 남은 코인은 동점일 때만 따져요.</li>
       <li>경매가 끝나면 가진 카드로 숫자-기호-숫자… 순서의 식을 만들어요. 계산은 왼쪽부터 차례대로 해요. 모든 카드를 쓸 필요는 없어요. 가장 좋은 식은 자동으로 찾아 줘요.</li>
       <li>목표에 가장 가까운 사람이 1위. 차이가 같으면 남은 코인이 많은 사람이 앞서요.</li>
@@ -97,6 +97,7 @@ function mount(root,ctx){
   }
   function next(){
     S.i++;S.bid=0;S.decl=false;
+    if(S.i<N)for(const id of ids)P(id).coins+=INC;
     if(S.i>=N){
       S.phase='end';render();
       const sc=id=>-P(id).b.d;
@@ -147,6 +148,6 @@ function mount(root,ctx){
 }
 GA.register({id:'formula',title:'수식 경매',sub:'숫자와 기호 카드를 경매로 모아 목표 숫자를 만드는 게임',desc:'숫자 하나로 시작해서 "× 7", "+ 3" 같은 묶음을 몰래 입찰로 사 모아, 목표에 가장 가까운 식을 만든 사람이 이겨요.',tags:['전원 참가','경매','계산'],multi:true,field:true,
   art:`<svg viewBox="0 0 120 80"><rect x="10" y="20" width="28" height="36" rx="8" fill="#e0a92e"/><rect x="46" y="20" width="28" height="36" rx="8" fill="#3f7ae0"/><rect x="82" y="20" width="28" height="36" rx="8" fill="#e0a92e"/><text x="24" y="45" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">7</text><text x="60" y="45" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">×</text><text x="96" y="45" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">6</text></svg>`,
-  rules:['목표 숫자가 공개되고, 기호+숫자 묶음이 하나씩 경매에 나와요. 처음엔 숫자 1장뿐이에요.','모두 몰래 입찰해서 남과 겹치지 않은 최고액이 가져가요.','끝나면 카드로 식을 만들어 왼쪽부터 계산해요. 목표에 가장 가까운 사람이 1위.','연합 양보 요청과 가넷 미리보기를 쓸 수 있어요.'],
+  rules:['목표 숫자가 공개되고, 기호+숫자 묶음이 하나씩 경매에 나와요. 처음엔 숫자 1장과 코인 30개, 묶음마다 코인 +3.','모두 몰래 입찰해서 남과 겹치지 않은 최고액이 가져가요.','끝나면 카드로 식을 만들어 왼쪽부터 계산해요. 목표에 가장 가까운 사람이 1위.','연합 양보 요청과 가넷 미리보기를 쓸 수 있어요.'],
   opts:[{k:'lots',l:'묶음 수',v:[[0,'인원×1.5개'],[12,'12개'],[18,'18개']],d:0}],mount});
 }
