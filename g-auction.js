@@ -43,7 +43,7 @@ function mount(root,ctx){
   else{const sh=GA.shuffle(field.map(c=>c.id));for(let i=0;i+1<sh.length;i+=2)if(Math.random()<.4){pairs[sh[i]]=sh[i+1];pairs[sh[i+1]]=sh[i]}}
   root.innerHTML=`<div class="au"><section class="table">
     <div class="top"><div><span class="note" style="margin:0">블라인드 경매 · <span id="lotL"></span></span><div class="big" id="score"></div><small class="note" style="margin:0">내 점수 = 가져온 물건 가치의 합</small></div><div class="note" style="margin:0;text-align:right">남은 코인 <b id="coins" style="color:var(--gold2)"></b><br>순위 <b id="rank" style="color:var(--ink)"></b></div></div>
-    <div class="lot"><div class="gemc"><div><b id="val"></b><small>가넷 물건</small></div></div><div><strong id="lotT"></strong><p class="note" style="margin:4px 0 0">모두 몰래 입찰해요. 남과 겹치지 않은 입찰 중 가장 높은 사람이 가져가요. 코인은 끝나면 점수가 아니에요.</p><div class="queue" id="queue"></div></div></div>
+    <div class="lot"><div class="gemc"><div><b id="val"></b><small>가넷 물건</small></div></div><div><strong id="lotT"></strong><p class="note" style="margin:4px 0 0">모두 몰래 코인을 걸어요. 다른 사람과 같은 금액이 아닌 입찰 중 가장 큰 사람이 가져가요. 남은 코인은 점수가 아니니 아끼지 마세요.</p><small class="note" style="display:block;margin-top:6px">경매 순서 (숫자 = 물건 가치)</small><div class="queue" id="queue"></div></div></div>
     <div class="bid" id="bidBox"><div class="bidv"><span id="bidV">0</span><small>내 입찰 코인</small></div><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
     <div class="tools"><button class="gbtn" id="decl" aria-pressed="false" ${allies.size?'':'hidden'}>연합에 양보 요청 (이건 내 거야)</button></div>
     <button class="act go" id="go" style="width:100%;margin-top:12px">입찰</button>
@@ -121,7 +121,7 @@ function mount(root,ctx){
   function render(){
     const me=P('me'),r=ids.slice().sort((a,b)=>score(b)-score(a)||P(b).coins-P(a).coins),v=S.lots[Math.min(S.i,N-1)];
     $('lotL').textContent=`${Math.min(S.i+1,N)} / ${N}번 물건`;$('score').textContent=`${score('me')}점`;$('coins').textContent=me.coins;$('rank').textContent=`${r.indexOf('me')+1} / ${ids.length}위`;
-    $('val').textContent=S.phase==='end'?'끝':v;$('lotT').textContent=S.phase==='end'?'경매 종료':`가치 ${v} → ${v}점`;
+    $('val').textContent=S.phase==='end'?'끝':v;$('lotT').textContent=S.phase==='end'?'경매 종료':`이 물건을 가져가면 +${v}점`;
     $('queue').innerHTML=S.lots.map((x,i)=>`<i class="${i<S.i?'done':i===S.i&&S.phase!=='end'?'now':''}">${x}</i>`).join('');
     S.bid=Math.max(0,Math.min(S.bid,me.coins));$('bidV').textContent=S.bid;
     const bidding=S.phase==='bid';

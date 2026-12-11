@@ -1,5 +1,5 @@
 /* 오프라인 실행용: 앱 파일은 캐시, 새 버전이 있으면 다음 실행 때 반영 */
-const V='ga-abb1a42b07',SHELL=["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "g-ally.js", "g-auction.js", "g-bw.js", "g-fish.js", "g-formula.js", "g-grandprix.js", "g-gyeol.js", "g-horse.js", "g-howmuch.js", "g-indian.js", "g-invest.js", "g-jang.js", "g-minus.js", "g-mm.js", "g-openpass.js", "g-quattro.js", "g-stock.js", "g-traitor.js", "guide.js"];
+const V='ga-09a989f6ee',SHELL=["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "g-ally.js", "g-auction.js", "g-bw.js", "g-fish.js", "g-formula.js", "g-grandprix.js", "g-gyeol.js", "g-horse.js", "g-howmuch.js", "g-indian.js", "g-invest.js", "g-jang.js", "g-minus.js", "g-mm.js", "g-openpass.js", "g-quattro.js", "g-stock.js", "g-traitor.js", "guide.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='ga-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
