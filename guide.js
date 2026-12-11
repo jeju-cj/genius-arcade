@@ -55,13 +55,15 @@ const S=[
 <p>위쪽 내 프로필 버튼이나 아케이드의 '커리어' 버튼을 누르면 명성, 경기 수, 승률, 게임별 전적, 캐릭터별 상대 전적과 신뢰, 최근 경기를 볼 수 있어요.</p>`],
 ['fame','명성과 등급',`
 <p class="lead">명성은 커리어의 점수예요. 이길수록, 강한 상대를 이길수록 많이 쌓여요.</p>
-<h4>단일 게임</h4>
-<table class="tbl"><tbody><tr><td>비기너에게 승리</td><td class="r">명성 +1</td></tr><tr><td>아마추어에게 승리</td><td class="r">명성 +2</td></tr><tr><td>프로에게 승리</td><td class="r">명성 +3</td></tr><tr><td>패배 · 무승부</td><td class="r">0</td></tr></tbody></table>
+<h4>1:1 게임</h4>
+<table class="tbl"><tbody><tr><td>비기너에게 승리</td><td class="r">명성 +3</td></tr><tr><td>아마추어에게 승리</td><td class="r">명성 +5</td></tr><tr><td>프로에게 승리</td><td class="r">명성 +8</td></tr><tr><td>무승부</td><td class="r">+2</td></tr><tr><td>패배</td><td class="r">+1</td></tr></tbody></table>
+<h4>전원 참가 게임 (단일 게임)</h4>
+<table class="tbl"><tbody><tr><td>1위</td><td class="r">+8</td></tr><tr><td>2~3위</td><td class="r">+5</td></tr><tr><td>상위 절반</td><td class="r">+3</td></tr><tr><td>그 외</td><td class="r">+1</td></tr></tbody></table>
 <h4>그랑프리 최종 순위</h4>
-<table class="tbl"><tbody><tr><td>우승</td><td class="r">+15</td></tr><tr><td>준우승</td><td class="r">+8</td></tr><tr><td>4강</td><td class="r">+5</td></tr><tr><td>5위</td><td class="r">+4</td></tr><tr><td>6~7위</td><td class="r">+3</td></tr><tr><td>8~9위</td><td class="r">+2</td></tr><tr><td>10~12위</td><td class="r">+1</td></tr></tbody></table>
+<table class="tbl"><tbody><tr><td>우승</td><td class="r">+50</td></tr><tr><td>준우승</td><td class="r">+30</td></tr><tr><td>4강</td><td class="r">+20</td></tr><tr><td>5위</td><td class="r">+12</td></tr><tr><td>6~7위</td><td class="r">+9</td></tr><tr><td>8~9위</td><td class="r">+6</td></tr><tr><td>10~12위</td><td class="r">+3</td></tr></tbody></table>
 <p class="tip">그랑프리 안의 개별 경기는 전적에는 남지만 명성은 최종 순위로만 받아요.</p>
 <h4>등급</h4>
-<table class="tbl"><tbody><tr><td>신입</td><td class="r">명성 0</td></tr><tr><td>도전자</td><td class="r">10</td></tr><tr><td>실력자</td><td class="r">30</td></tr><tr><td>강자</td><td class="r">60</td></tr><tr><td>지니어스</td><td class="r">100</td></tr></tbody></table>`],
+<table class="tbl"><tbody><tr><td>신입</td><td class="r">명성 0</td></tr><tr><td>도전자</td><td class="r">10</td></tr><tr><td>실력자</td><td class="r">30</td></tr><tr><td>강자</td><td class="r">60</td></tr><tr><td>고수</td><td class="r">100</td></tr><tr><td>지니어스</td><td class="r">200</td></tr><tr><td>레전드</td><td class="r">400</td></tr></tbody></table>`],
 ['garnet','코인과 가넷',`
 <p class="lead">코인은 베팅용 칩, 가넷은 특별한 기능을 쓰는 보석이에요.</p>
 <ul><li><b class="c">코인</b> — 인디언 포커와 홀덤에서 베팅에 써요. 그 판 안에서만 쓰여요.</li>

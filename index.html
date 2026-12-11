@@ -382,7 +382,7 @@ GA.register=g=>{GA.games[g.id]=g;GA.order.push(g.id)};
 /* 커리어 저장 */
 {
 const GA=window.GA;
-const RANKS=[[0,'신입'],[10,'도전자'],[30,'실력자'],[60,'강자'],[100,'지니어스']];
+const RANKS=[[0,'신입'],[10,'도전자'],[30,'실력자'],[60,'강자'],[100,'고수'],[200,'지니어스'],[400,'레전드']];
 GA.rank=f=>RANKS.filter(r=>f>=r[0]).pop()[1];
 GA.STYLES={
   loyal:{n:'의리형',d:'처음 보는 캐릭터도 나를 더 믿어요. (신뢰 +15%)'},
@@ -534,8 +534,11 @@ function start(){
     get gar(){return gar},
     spend(n=1){if(gar<n)return false;gar-=n;$('gGar').textContent=gar;return true},
     setGar(n){gar=n;$('gGar').textContent=gar},
-    end(res,msg){
-      const fame=res==='win'?{b:1,a:2,p:3}[opp.lv]:0;
+    end(res,msg,extra){
+      /* 명성: 1:1은 상대 레벨에 따라, 전원 참가 게임은 순위에 따라 */
+      let fame;
+      if(fieldMode&&extra&&extra.ranking){const n=extra.ranking.length,pos=extra.ranking.indexOf('me')+1;fame=pos===1?8:pos<=3?5:pos<=Math.ceil(n/2)?3:1}
+      else fame=res==='win'?{b:3,a:5,p:8}[opp.lv]:res==='draw'?2:1;
       const st=me.stats[cur.id]||(me.stats[cur.id]={w:0,l:0,d:0});st[res==='win'?'w':res==='lose'?'l':'d']++;
       if(!fieldMode){const v=me.vs[opp.id]||(me.vs[opp.id]={w:0,l:0,d:0});v[res==='win'?'w':res==='lose'?'l':'d']++}
       me.fame+=fame;me.hist.unshift({t:stamp(),game:cur.title,opp:opp.name,res,fame});me.hist=me.hist.slice(0,40);

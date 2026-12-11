@@ -463,7 +463,7 @@ function simulateRest(){
 }
 function reward(){
   const pos=G.result.indexOf('me')+1;
-  const fame=pos===1?15:pos===2?8:pos<=4?5:Math.max(1,Math.round((12-pos)/2));
+  const fame=pos===1?50:pos===2?30:pos<=4?20:pos===5?12:pos<=7?9:pos<=9?6:3;
   const label=pos===1?'우승':pos===2?'준우승':pos<=4?'4강':`${pos}위`;
   const m=me();m.fame+=fame;m.gpPlays=(m.gpPlays||0)+1;
   if(pos<(m.gpBestPos||99)){m.gpBestPos=pos;m.gpBest=label}
