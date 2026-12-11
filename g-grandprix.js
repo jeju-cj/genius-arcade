@@ -127,7 +127,7 @@ const STEPS=[['rest','쉬는 시간'],['main','메인매치'],['mainres','결과
 function phases(){return `<div class="phase">${STEPS.map(([k,t])=>`<span class="${G.phase===k?'on':''}">${t}</span>`).join('')}</div>`}
 function standings(){
   const s=G.ps.slice().sort((a,b)=>(b.alive-a.alive)||b.gar-a.gar||b.w-a.w);
-  return `<table class="stand"><tbody>${s.map((p,i)=>`<tr class="${p.id==='me'?'me':''}${p.alive?'':' out'}${G.dm&&G.dm.cand===p.id&&p.alive?' danger':''}"><td class="r" style="width:2em">${p.alive?i+1:'-'}</td><td><span class="nm"><span class="av">${av(p.id)}</span><span>${esc(nm(p.id))} ${p.id!=='me'?`<span class="lvl ${ch(p.id).lv}">${GA.LV[ch(p.id).lv].lvl}</span>`:''} ${p.tok&&p.alive?'<span class="tok">징표</span>':''}${p.keep&&p.alive?'<span class="tok">징표 보관</span>':''}${G.dm&&G.dm.cand===p.id&&p.alive?'<span class="cand">후보</span>':''}${p.ally?'<span class="tag ally">연합</span>':''}${p.id==='me'&&p.debt?`<span class="tag debt">빚 ${p.debt}</span>`:''}${p.bank?`<span class="tag">은행 ${p.bank.amt}</span>`:''}${!p.alive?`<span class="tag">R${p.out} 탈락</span>`:''}</span></span></td><td class="r">메인 ${p.mw}승</td><td class="r"><span class="gem"><svg class="ic"><use href="#gem"/></svg>${p.gar}</span></td></tr>`).join('')}</tbody></table>`;
+  return `<table class="stand"><tbody>${s.map((p,i)=>`<tr class="${p.id==='me'?'me':''}${p.alive?'':' out'}${G.dm&&G.dm.cand===p.id&&p.alive?' danger':''}"><td class="r" style="width:2em">${p.alive?i+1:'-'}</td><td><span class="nm"><span class="av">${av(p.id)}</span><span>${esc(nm(p.id))} ${p.id!=='me'?`<span class="lvl ${ch(p.id).lv}">${GA.LV[ch(p.id).lv].lvl}</span>`:''} ${p.tok&&p.alive?'<span class="tok">징표</span>':''}${p.keep&&p.alive?`<span class="tok">징표 보관${+p.keep>1?' ×'+(+p.keep):''}</span>`:''}${G.dm&&G.dm.cand===p.id&&p.alive?'<span class="cand">후보</span>':''}${p.ally?'<span class="tag ally">연합</span>':''}${p.id==='me'&&p.debt?`<span class="tag debt">빚 ${p.debt}</span>`:''}${p.bank?`<span class="tag">은행 ${p.bank.amt}</span>`:''}${!p.alive?`<span class="tag">R${p.out} 탈락</span>`:''}</span></span></td><td class="r">메인 ${p.mw}승</td><td class="r"><span class="gem"><svg class="ic"><use href="#gem"/></svg>${p.gar}</span></td></tr>`).join('')}</tbody></table>`;
 }
 function head(){
   const n=alive().length;
@@ -233,7 +233,7 @@ function endRest(){
     if(p.ally&&trust(p.id)<.3&&Math.random()<.5){p.ally=false;news(`${c.name}가 신뢰가 바닥나 연합을 깼어요.`)}
     if(!p.ally&&trust(p.id)>.75&&Math.random()<.25&&BASE[c.per]>.6){p.ally=true;news(`${c.name}가 먼저 연합을 제안해 손잡았어요.`,true)}
   }
-  for(const p of G.ps){p.tok=!!(p.keep&&p.alive);if(p.tok)news(`${nm(p.id)}가 보관해 둔 생명의 징표를 꺼냈어요.`,p.id==='me');p.keep=false}
+  for(const p of G.ps){const k=+p.keep||0;p.tok=!!(k&&p.alive);if(p.tok)news(`${nm(p.id)}가 보관해 둔 생명의 징표를 꺼냈어요.${k>1?` (남은 보관 ${k-1}개)`:''}`,p.id==='me');p.keep=p.tok?k-1:0}
   G.talked={};ui={sel:null,reply:'',busy:false,pick:null};G.main=null;G.mainRank=null;G.dm=null;
   G.phase='main';save();draw();
 }
@@ -262,21 +262,23 @@ function mainDone(rank,scores){
   rank.forEach((id,i)=>{P(id).gar+=MAINREW(i,n)});
   /* 탈락 후보: 징표가 없는 사람 중 가장 낮은 순위. 징표가 있으면 꼴찌여도 살아남아요 */
   const saved=[];let ci=n-1;while(ci>0&&P(rank[ci]).tok){saved.push(rank[ci]);ci--}
-  const w=P(rank[0]);w.tok=true;w.mw++;
+  const w=P(rank[0]),had=w.tok;w.tok=true;w.mw++;
+  /* 이미 보관한 징표를 쓰고 있었다면 새로 받은 2개가 모두 여분 */
+  const spare=had?2:1;
   const cand=rank[ci];
   for(const id of saved)news(`${nm(id)}는 꼴찌였지만 생명의 징표로 탈락 후보를 피했어요.`,id==='me');
   for(const id of rank){const p=P(id);if(id===cand){p.streak=0;continue}p.streak=(p.streak||0)+1;if(p.streak%3===0){p.gar++;if(id==='me')news(`꼴찌를 ${p.streak}라운드 연속 피해서 생존 보너스 가넷 +1!`,true)}}
   G.dm={cand,opp:null,game:null,res:null,why:''};
-  news(`메인매치 1위 ${nm(rank[0])} (생명의 징표 2개) · ${saved.length?'징표가 없는 사람 중 최하위':'꼴찌'} ${nm(cand)}가 탈락 후보가 됐어요.`,rank[0]==='me');
-  G.gift=rank[0]==='me'?'me':null;G.offer=null;
-  if(rank[0]!=='me')npcGift(rank[0]);
+  news(`메인매치 1위 ${nm(rank[0])} (생명의 징표 2개${had?', 이미 징표가 있어 2개 모두 여분':''}) · ${saved.length?'징표가 없는 사람 중 최하위':'꼴찌'} ${nm(cand)}가 탈락 후보가 됐어요.`,rank[0]==='me');
+  G.gift=rank[0]==='me'?spare:null;G.offer=null;
+  if(rank[0]!=='me')for(let k=0;k<spare;k++)if(!G.offer)npcGift(rank[0]);
   if(!G.gift&&!G.offer&&cand!=='me')npcPick();
   G.phase='mainres';save();draw();
 }
 /* 두 번째 징표: 양도하거나 다음 라운드용으로 보관 */
 const giftable=()=>alive().filter(p=>!p.tok&&p.id!==G.dm.cand);
 function giveTok(from,to){
-  if(to===from){P(from).keep=true;news(`${nm(from)}가 두 번째 징표를 다음 라운드용으로 보관했어요.`,from==='me');return}
+  if(to===from){P(from).keep=(+P(from).keep||0)+1;news(`${nm(from)}가 여분 징표를 다음 라운드용으로 보관했어요.`,from==='me');return}
   P(to).tok=true;news(`${nm(from)}가 ${nm(to)}에게 생명의 징표를 넘겼어요.`,to==='me'||from==='me');
   if(from==='me'){setT(to,trust(to)+.15)}
 }
@@ -291,15 +293,16 @@ function npcGift(w){
 }
 const tokPrice=id=>Math.min(3,1+(str(id)<=1?1:0)+(rankOf(id)>alive().length*.6?1:0));
 function myGift(to,sell){
-  if(G.gift!=='me')return;
+  if(!(G.gift>0))return;
   if(sell){const pr=tokPrice(to),p=P(to);if(p.gar<pr)return;p.gar-=pr;P('me').gar+=pr;news(`${nm(to)}에게 생명의 징표를 가넷 ${pr}개에 팔았어요.`,true);P(to).tok=true;setT(to,trust(to)+.05)}
   else giveTok('me',to);
+  G.gift--;if(G.gift>0){save();draw();return}
   G.gift=null;if(G.dm.cand!=='me')npcPick();save();draw();
 }
 function answerOffer(buy){
   const o=G.offer;if(!o)return;G.offer=null;
   if(buy&&P('me').gar>=o.price){P('me').gar-=o.price;P(o.from).gar+=o.price;P('me').tok=true;news(`${nm(o.from)}에게서 생명의 징표를 가넷 ${o.price}개에 샀어요.`,true)}
-  else{P(o.from).keep=true;news(`${nm(o.from)}가 두 번째 징표를 보관했어요.`)}
+  else{P(o.from).keep=(+P(o.from).keep||0)+1;news(`${nm(o.from)}가 여분 징표를 보관했어요.`)}
   if(G.dm.cand!=='me')npcPick();save();draw();
 }
 /* 데스매치 지목 */
@@ -322,8 +325,8 @@ function mainResView(){
   const n=G.mainRank.length,D=G.dm;
   const rows=`<table class="stand"><tbody>${G.mainRank.map((id,i)=>`<tr class="${id==='me'?'me':''}${id===G.dm.cand?' danger':''}"><td class="r" style="width:2em">${i+1}</td><td><span class="nm"><span class="av">${av(id)}</span>${esc(nm(id))}${i===0?' <span class="tok">징표 ×2</span>':''}${id===G.dm.cand?' <span class="cand">후보</span>':(i===n-1?' <span class="tok">징표로 생존</span>':'')}</span></td><td class="r">${G.mainScores&&G.mainScores[id]?esc(G.mainScores[id]):''}</td><td class="r">가넷 +${MAINREW(i,n)}</td></tr>`).join('')}</tbody></table><p class="note" style="margin:6px 0 0">순위와 탈락 후보는 이번 메인매치 점수로만 정해져요. 가진 가넷 수와는 상관없어요. 점수가 같으면 게임마다 정한 보조 기준(남은 코인 등)으로, 그래도 같으면 추첨으로 가려요.</p>`;
   let pick='';
-  if(G.gift==='me'){
-    pick=`<div class="dm" style="border-color:#9ff0e0;background:rgba(159,240,224,.08)"><b style="font-family:'Black Han Sans';font-size:24px">징표 하나를 넘길 수 있어요</b><p class="note">1위 보상으로 생명의 징표 2개를 받았어요. 하나는 내가 이번 라운드에 쓰고, 다른 하나는 누군가에게 넘겨 데스매치 지목에서 지켜 주거나, 다음 라운드용으로 보관할 수 있어요. 보관한 징표는 다음 라운드에 꼴찌를 해도 탈락 후보를 막아 줘요. 탈락 후보에게는 줄 수 없어요.</p>
+  if(G.gift>0){
+    pick=`<div class="dm" style="border-color:#9ff0e0;background:rgba(159,240,224,.08)"><b style="font-family:'Black Han Sans';font-size:24px">여분 징표 ${G.gift}개를 정하세요</b><p class="note">1위 보상으로 생명의 징표 2개를 받았어요. 이번 라운드는 이미 징표 하나로 보호받고 있어서, 나머지는 여분이에요. 여분 징표마다 누군가에게 넘겨 지켜 주거나, 팔거나, 다음 라운드용으로 보관할 수 있어요(보관은 여러 개 쌓여서 라운드마다 하나씩 써요). 보관한 징표는 다음 라운드에 꼴찌를 해도 탈락 후보를 막아 줘요. 탈락 후보에게는 줄 수 없어요.</p>
       <div class="chooser" id="cG" style="justify-content:center"><button data-id="me">보관 (다음 라운드 내 보호)</button>${giftable().filter(p=>p.id!=='me').map(p=>`<button data-id="${p.id}"><span class="av">${av(p.id)}</span>${esc(nm(p.id))}${p.ally?' (연합)':''} 주기</button>`).join('')}</div>
       <p class="note" style="margin:10px 0 4px">또는 팔기: 위험한 캐릭터일수록 비싸게 사요.</p>
       <div class="chooser" id="cS" style="justify-content:center">${giftable().filter(p=>p.id!=='me'&&p.gar>=tokPrice(p.id)).map(p=>`<button data-id="${p.id}"><span class="av">${av(p.id)}</span>${esc(nm(p.id))}에게 가넷 ${tokPrice(p.id)}개에 팔기</button>`).join('')||'<span class="note">살 수 있는 사람이 없어요.</span>'}</div></div>`;
@@ -450,7 +453,7 @@ function advanceSeries(){
 function simulateRest(){
   let guard=0;
   while(alive().length>4&&guard++<20){
-    G.round++;for(const p of G.ps){p.tok=!!(p.keep&&p.alive);p.keep=false}
+    G.round++;for(const p of G.ps){const k=+p.keep||0;p.tok=!!(k&&p.alive);p.keep=p.tok?k-1:0}
     const rank=simMain(),n=rank.length;rank.forEach((id,i)=>{P(id).gar+=MAINREW(i,n)});P(rank[0]).tok=true;P(rank[0]).mw++;
     let ci=n-1;while(ci>0&&P(rank[ci]).tok)ci--;
     G.dm={cand:rank[ci],opp:null};npcGift(rank[0]);npcPick();const w=sim(G.dm.cand,G.dm.opp),lo=w===G.dm.cand?G.dm.opp:G.dm.cand;
