@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지니어스 아케이드</title>
+<meta name="theme-color" content="#06080c">
+<meta name="description" content="두뇌 서바이벌 게임을 컴퓨터 캐릭터와 겨루는 아케이드">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 심야 두뇌 서바이벌 쇼의 대기실과 결선 무대
+   IDEA: 조명이 떨어지는 검은 무대, 게임마다 하나씩 놓인 육각 게임 부스
+   PICTURE: 7개의 게임 부스 카드, 각자 그 게임의 상징 그림
+   COLOUR and TYPE: 먹색 무대, 청백 조명선, 코인 골드, 가넷 레드 / Black Han Sans + Noto Sans KR
+   LAYOUT: 아케이드 → 상대·설정 → 게임 화면(상단 바 + 무대) → 결과 */
+:root{color-scheme:dark;--bg:#06080c;--panel:rgba(150,175,220,.06);--line:rgba(160,190,240,.2);--glow:#8fc2ff;--ink:#eef2f8;--dim:#93a0b4;--gar:#d4213f;--gar2:#ff4d6a;--gold:#f2c14e;--gold2:#ffe7a3;--card:#f3f5f8;--cardInk:#0d1118}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(70% 45% at 50% -5%,rgba(120,170,255,.22),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16zM28 64v33' fill='none' stroke='%238fc2ff' stroke-opacity='.06'/%3E%3C/svg%3E"),var(--bg)}
+.band{padding:clamp(16px,3vw,36px) max(4vw,14px)}.wrap{max-width:820px;margin:0 auto}
+h1,h2,h3,.num{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400}
+button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.ic{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* 공용 부품 */
+.ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:44px}
+.act{min-height:52px;border-radius:14px;border:1px solid var(--line);font-weight:700;font-size:16px;padding:8px 12px;background:var(--panel)}
+.act.light{background:var(--card);color:var(--cardInk);border-color:transparent}
+.act.go{background:linear-gradient(180deg,var(--gar2),var(--gar));border-color:transparent;color:#fff;box-shadow:0 0 22px rgba(212,33,63,.45)}
+.act:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lvl{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:0 9px;color:var(--glow)}
+.lvl.b{color:#9cc0ff}.lvl.a{color:#d4b8ff}.lvl.p{color:#ff9aaa}
+.garp{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(255,77,106,.45);border-radius:999px;padding:2px 10px;font-weight:700;font-size:15px;background:rgba(212,33,63,.12)}
+.table{position:relative;background:linear-gradient(180deg,rgba(20,28,42,.92),rgba(8,11,17,.96));border:1px solid var(--line);border-radius:24px;padding:clamp(14px,3vw,26px);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 40px rgba(143,194,255,.12),0 30px 70px rgba(0,0,0,.6)}
+.table::before{content:"";position:absolute;left:12%;right:12%;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--glow),transparent);box-shadow:0 0 16px var(--glow)}
+.say{min-height:24px;font-size:15px;color:var(--glow);font-weight:500}
+.turn{margin-top:12px;text-align:center;font-weight:700;min-height:26px;color:var(--dim)}
+.turn.mine{color:var(--glow);text-shadow:0 0 12px rgba(143,194,255,.6)}
+.result{margin:0 0 12px;padding:14px 16px;border-radius:14px;background:rgba(143,194,255,.08);border:1px solid rgba(143,194,255,.35);font-weight:500}.result:empty{display:none}
+.note{color:var(--dim);font-size:14px;margin:10px 2px 0}
+.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--dim);max-height:240px;overflow:auto}
+.log li{padding:7px 0;border-bottom:1px solid var(--line)}.log li b{color:var(--ink)}
+details.rules{margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+details.rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.rules ul{color:var(--dim);padding-left:20px;margin:6px 0 0}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.who .av{width:46px;height:46px;flex:none}.who strong{font-size:17px}
+.gbtn{border-radius:12px;border:1px solid rgba(255,77,106,.5);background:rgba(212,33,63,.1);padding:8px 12px;min-height:44px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.gbtn:disabled{opacity:.35;cursor:not-allowed}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+#fx svg{position:fixed;left:0;top:0;width:18px;height:18px;filter:drop-shadow(0 0 6px rgba(242,193,78,.8))}
+.cd{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;display:grid;place-items:center;perspective:400px;z-index:3}
+.cd .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,var(--glow) 80%,#fff 100%);-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%);animation:spin .9s linear infinite;filter:drop-shadow(0 0 10px var(--glow))}
+.cd .ring+.ring{inset:10px;background:conic-gradient(from 180deg,transparent 0 60%,var(--gar2) 85%,#fff);animation-duration:1.4s;animation-direction:reverse;filter:drop-shadow(0 0 8px var(--gar2))}
+.cd .disc{position:absolute;inset:18px;border-radius:50%;background:radial-gradient(circle,#132036,#06080c);box-shadow:inset 0 0 14px rgba(143,194,255,.35)}
+.cd b{position:relative;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:40px;color:#fff;text-shadow:0 0 16px var(--glow);animation:flip .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flip{0%{transform:rotateY(-540deg) scale(.3);opacity:0}60%{opacity:1}100%{transform:rotateY(0) scale(1)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="gem" viewBox="0 0 20 20"><path d="M10 1l8 6-8 12L2 7z" fill="#d4213f"/><path d="M10 1l8 6H2z" fill="#ff5c77"/><path d="M6 7h8l-4 12z" fill="#a3102b"/><path d="M10 1l4 6H6z" fill="#ffb0bd" opacity=".7"/></symbol>
+<symbol id="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.2" fill="#9c6b12"/><circle cx="10" cy="9.4" r="8.6" fill="#f2c14e"/><circle cx="10" cy="9.4" r="6.2" fill="none" stroke="#fff3c4" stroke-width="1.2" opacity=".8"/><path d="M10 5.6l1.2 2.5 2.7.4-2 1.9.5 2.7L10 11.8l-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#c9901f"/></symbol>
+</defs></svg>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:4px}
+.brand{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0}
+.brand svg{width:40px;height:40px;filter:drop-shadow(0 0 10px rgba(143,194,255,.6))}
+h1{margin:0;font-size:clamp(30px,6vw,44px);line-height:1.05;text-shadow:0 0 24px rgba(143,194,255,.35)}
+.mechip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:4px 14px 4px 4px;text-align:left;min-height:44px}
+.mechip .av{width:36px;height:36px}.mechip b{display:block;font-size:14px;line-height:1.2}.mechip small{font-size:12px;color:var(--gold2)}
+.gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gbar b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px}
+</style>
+<header class="band top wrap">
+  <button class="brand" id="home" aria-label="아케이드로">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="none" stroke="#8fc2ff" stroke-width="2"/><path d="M20 10l8 5v10l-8 5-8-5V15z" fill="#d4213f"/></svg>
+    <h1>지니어스 아케이드</h1>
+  </button>
+  <button class="mechip" id="meChip" hidden><span class="av" id="meAv"></span><span><b id="meName"></b><small id="meRank"></small></span></button>
+  <div class="gbar" id="gbar" hidden><b id="gTitle"></b><span class="garp" title="가넷"><svg class="ic"><use href="#gem"/></svg><span id="gGar">0</span></span><button class="ghost" id="quit">나가기</button></div>
+</header>
+
+<style>
+.slots h2,.create h2,.mepage h2{font-size:clamp(26px,5vw,34px);margin:0}
+.slots .sub,.create .sub{color:var(--dim);margin:4px 0 18px}
+.slotlist{display:grid;gap:12px}
+.slot{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:14px;background:linear-gradient(180deg,rgba(150,175,220,.1),rgba(150,175,220,.02))}
+.slot .av{width:64px;height:64px}
+.slot b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;display:block;line-height:1.2}
+.slot small{color:var(--dim);font-size:13px;display:block}
+.slot .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.slot .acts .act{flex:1;min-height:46px}
+.slot.empty{grid-template-columns:1fr;text-align:center;border-style:dashed}
+.slot.empty b{color:var(--dim)}
+.store{font-size:13px;color:var(--dim);margin-top:14px}
+.create label{display:block;font-weight:700;margin:16px 0 8px}
+.create input{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:#0b0f17;color:var(--ink);font:18px "Noto Sans KR";padding:0 14px}
+.create .prev{display:flex;align-items:center;gap:14px;margin:6px 0 4px}.create .prev .av{width:84px;height:84px}
+.create .prev b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px}
+.swatch{display:flex;gap:8px;flex-wrap:wrap}
+.swatch button{width:44px;height:44px;border-radius:50%;border:2px solid transparent}
+.swatch button[aria-checked=true]{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.5)}
+.glyphs button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-family:"Black Han Sans",sans-serif;font-size:20px}
+.glyphs button[aria-checked=true]{border-color:var(--gar2);background:rgba(212,33,63,.2)}
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.styles{grid-template-columns:minmax(0,1fr)}}
+.styles button{text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}
+.styles button b{display:block}.styles button small{color:var(--dim);font-size:13px}
+.styles button[aria-checked=true]{border-color:var(--gar2);background:rgba(212,33,63,.16)}
+.mepage .head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.mepage .head .av{width:84px;height:84px}
+.mepage .head b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:30px;display:block;line-height:1.1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.stats div{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel)}
+.stats b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:28px;color:var(--gold2)}.stats small{color:var(--dim);font-size:13px}
+.mepage h3{font-size:18px;margin:20px 0 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td,.tbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.tbl th{color:var(--dim);font-weight:500}
+.tbl td.r{text-align:right;font-variant-numeric:tabular-nums}
+.trust{height:6px;border-radius:3px;background:var(--line);overflow:hidden;min-width:60px}.trust i{display:block;height:100%;background:linear-gradient(90deg,var(--gar2),var(--gold))}
+.prof{display:flex;align-items:center;gap:14px;border:1px solid rgba(242,193,78,.35);border-radius:20px;padding:12px 14px;margin-bottom:16px;background:linear-gradient(120deg,rgba(242,193,78,.08),rgba(143,194,255,.04))}
+.prof .av{width:56px;height:56px;flex:none}.prof b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;display:block}.prof small{color:var(--dim);font-size:13px}
+.prof .ghost{min-height:40px;padding:6px 14px}
+</style>
+<section class="band wrap slots" id="slots">
+  <h2>커리어 선택</h2>
+  <p class="sub">내 캐릭터로 게임을 하면 전적, 명성, 캐릭터들과의 관계가 쌓여요. 저장 칸은 3개예요.</p>
+  <div class="slotlist" id="slotlist"><p class="note">불러오는 중…</p></div>
+  <p class="store" id="storeNote"></p>
+  <button class="ghost" id="slotGuide" style="margin-top:10px">처음이라면 가이드 보기</button>
+</section>
+<section class="band wrap create" id="create" hidden>
+  <h2>새 캐릭터 만들기</h2>
+  <p class="sub">이 캐릭터로 아케이드와 앞으로 열릴 그랑프리에 나가요.</p>
+  <div class="prev"><span class="av" id="cAv"></span><b id="cPrev">이름</b></div>
+  <label for="cName">이름 (8자까지)</label><input id="cName" maxlength="8" autocomplete="off" placeholder="예: 홍길동">
+  <label>상징</label><div class="seg glyphs" id="cGlyph" role="radiogroup" aria-label="상징"></div>
+  <label>색</label><div class="swatch" id="cColor" role="radiogroup" aria-label="색"></div>
+  <label>플레이 성향</label><div class="styles" id="cStyle" role="radiogroup" aria-label="플레이 성향"></div>
+  <div class="row2" style="margin-top:22px"><button class="act" id="cBack">취소</button><button class="act go" id="cMake">커리어 시작</button></div>
+</section>
+<section class="band wrap mepage" id="mepage" hidden></section>
+<style>
+.hero{color:var(--dim);margin:0 0 18px;max-width:60ch}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(min-width:760px){.games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:340px){.games{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.gc{padding:12px}.gc .art{height:72px}.gc .art svg{height:56px}.gc b{font-size:19px}}
+.allyb{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;border:1px solid #9ff0e0;color:#081020;background:#9ff0e0;border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:middle}
+.np.isally{border-color:rgba(159,240,224,.7)!important;box-shadow:inset 0 0 0 1px rgba(159,240,224,.35)}
+.gsec{grid-column:1/-1;display:grid;gap:2px;margin:14px 0 0;padding:0 2px}.gsec b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px}.gsec small{color:var(--dim);font-size:13px}
+.gc{position:relative;text-align:left;display:grid;gap:8px;align-content:start;background:linear-gradient(180deg,rgba(150,175,220,.1),rgba(150,175,220,.02));border:1px solid var(--line);border-radius:20px;padding:16px;transition:border-color .2s,transform .2s;overflow:hidden}
+.gc:hover{border-color:var(--glow);transform:translateY(-2px)}
+.gc .art{height:96px;border-radius:14px;background:radial-gradient(circle at 50% 30%,rgba(143,194,255,.18),rgba(6,8,12,.8));display:grid;place-items:center;border:1px solid var(--line)}
+.gc .art svg{height:76px;width:auto}
+.gc b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;line-height:1.2}
+.gc small{color:var(--dim);font-size:13px;line-height:1.45}
+.gc .tags{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.gc .tags span{border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--dim)}
+.gc .rec{font-size:12px;color:var(--gold2)}
+.gc.gp{grid-column:1/-1;border-color:rgba(242,193,78,.45);background:linear-gradient(120deg,rgba(242,193,78,.1),rgba(212,33,63,.08))}
+.gc.gp:hover{border-color:var(--gold)}
+.soon{position:absolute;top:14px;right:14px;font-size:12px;font-weight:700;color:#1a1204;background:var(--gold);border-radius:999px;padding:2px 10px}
+</style>
+<section class="band wrap" id="hub" hidden>
+  <div class="prof" id="prof"></div>
+  <p class="hero">더 지니어스의 1:1 데스매치를 컴퓨터 캐릭터와 겨뤄요. 게임을 고르면 상대와 규칙을 정할 수 있어요.</p>
+  <div class="games" id="games"></div>
+</section>
+
+<style>
+.setup h2{font-size:clamp(26px,5vw,34px);margin:0}
+.setup .sub{color:var(--dim);margin:4px 0 18px}
+.setup h3{font-size:18px;margin:20px 0 10px}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ch{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 10px;min-height:60px}
+.ch .av{width:40px;height:40px;flex:none}
+.ch b{display:block;font-size:15px}.ch small{color:var(--dim);font-size:12px}
+.ch[aria-pressed=true]{border-color:var(--gar2);background:rgba(212,33,63,.16);box-shadow:0 0 14px rgba(255,77,106,.35)}
+.opts{display:grid;gap:12px}
+.opt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.opt>span{font-weight:700;width:6em}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-width:56px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:700;padding:0 12px}
+.seg button[aria-checked=true]{border-color:var(--gar2);background:rgba(212,33,63,.22);box-shadow:0 0 14px rgba(255,77,106,.4)}
+.setup .start{margin-top:22px;width:100%}
+.setup ul{color:var(--dim);padding-left:20px;margin:0;font-size:15px}
+</style>
+<section class="band wrap setup" id="setup" hidden>
+  <h2 id="sTitle"></h2>
+  <p class="sub" id="sSub"></p>
+  <ul id="sRules"></ul>
+  <button class="ghost" id="sGuide" style="margin-top:10px">자세한 규칙 보기</button>
+  <h3 id="sOppH">상대</h3>
+  <div class="chars" id="sChars"></div>
+  <h3>설정</h3>
+  <div class="opts" id="sOpts"></div>
+  <button class="act go start" id="sStart">게임 시작</button>
+</section>
+
+<section class="band wrap" id="stage" hidden style="padding-top:8px"></section>
+<section class="band wrap" id="gpview" hidden></section>
+<section class="band wrap" id="guide" hidden></section>
+
+<style>
+.over{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(3,5,8,.78);backdrop-filter:blur(4px);padding:20px}
+.ov{width:min(440px,100%);text-align:center;border:1px solid var(--line);border-radius:24px;padding:28px 22px;background:linear-gradient(180deg,#121a28,#080b11);box-shadow:0 0 60px rgba(143,194,255,.2)}
+.ov h2{margin:0;font-size:52px;line-height:1.05}
+.ov h2.win{color:var(--gold2);text-shadow:0 0 24px rgba(242,193,78,.6)}.ov h2.lose{color:var(--gar2)}.ov h2.draw{color:var(--glow)}
+.ov p{color:var(--dim);margin:12px 0 20px}
+.ov .row2{margin-top:8px}
+</style>
+<div class="over" id="aiSet" hidden role="dialog" aria-modal="true" aria-labelledby="aiT"><div class="ov" style="text-align:left">
+  <h2 id="aiT" style="margin:0 0 6px;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:26px">AI 대화 설정</h2>
+  <p class="note" style="margin:0 0 10px">캐릭터 대화(쉬는 시간 대화, 콰트로 설득, 연합 무전, 심문)는 Gemini가 연기해요. 키는 이 휴대폰의 브라우저에만 저장돼요. 키가 없으면 준비된 대사로 답해요.</p>
+  <div class="seg" id="aiProv" role="radiogroup" aria-label="AI" hidden><button role="radio" data-v="auto">자동</button><button role="radio" data-v="claude">Claude</button><button role="radio" data-v="gemini">Gemini</button></div>
+  <p class="note" id="aiProvN" style="margin:6px 0 0" hidden></p>
+  <label class="note" style="display:block;margin:12px 0 4px" for="aiKey">Gemini API 키 (Google AI Studio에서 무료 발급)</label>
+  <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" style="width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;font:inherit">
+  <label class="note" style="display:block;margin:10px 0 4px" for="aiModel">Gemini 모델 (비워 두면 가장 저렴한 모델)</label>
+  <input id="aiModel" autocomplete="off" spellcheck="false" placeholder="gemini-3.5-flash-lite" style="width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;font:inherit">
+  <p class="reply" id="aiMsg" aria-live="polite" style="min-height:1.4em"></p>
+  <div class="row2" style="margin-top:10px"><button class="act" id="aiTest">연결 테스트</button><button class="act go" id="aiSave">저장하고 닫기</button></div>
+  <button class="ghost" id="aiDel" style="margin-top:10px;width:100%">저장된 키 지우기</button></div></div>
+<div class="over" id="over" hidden role="dialog" aria-modal="true" aria-labelledby="ovT">
+  <div class="ov"><h2 id="ovT"></h2><p id="ovP"></p><div class="row2"><button class="act" id="ovHub">아케이드로</button><button class="act go" id="ovAgain">다시 하기</button></div></div>
+</div>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+/* 공용: 캐릭터, 레벨, 아바타, 효과, 진행 */
+window.GA={games:{},order:[]};
+{
+const GA=window.GA;
+GA.$=id=>document.getElementById(id);
+GA.pick=a=>a[Math.floor(Math.random()*a.length)];
+GA.shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+GA.esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+GA.motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+GA.LV={
+  b:{lvl:'비기너',count:false,read:0,noise:.3,bluff:.04,raiseT:.75,aggr:8,pro:false,nul:.25,depth:1,
+     talk:{fold:['으… 이번엔 접을게요.','무서워서 다이!'],call:['받을게요!','일단 콜…'],check:['체크할게요.','음… 체크.'],raise:['{n}개 올려 볼게요!','에잇, {n}개 더!'],item:['이거 써 볼게요!','아이템 찬스!'],stake:['가넷도 걸어 볼래요!'],win:['와, 이겼다!'],lose:['아… 졌네요.']}},
+  a:{lvl:'아마추어',count:true,read:.03,noise:.14,bluff:.1,raiseT:.62,aggr:14,pro:false,nul:.45,depth:3,
+     talk:{fold:['이번 판은 양보하죠.','다이.'],call:['콜.','받겠습니다.'],check:['체크.'],raise:['{n}개 레이즈.','{n}개 더 갑니다.'],item:['아이템 쓰겠습니다.','지금이 타이밍이죠.'],stake:['가넷 하나 겁니다.'],win:['좋은 승부였어요.'],lose:['한 수 배웠습니다.']}},
+  p:{lvl:'프로',count:true,read:.045,noise:.06,bluff:.16,raiseT:.58,aggr:16,pro:true,nul:.75,depth:5,
+     talk:{fold:['계산상 여기까지입니다.','물러나죠. 다음 판에서.'],call:['콜. 표정이 다 보이네요.','받겠습니다.'],check:['체크. 서두를 필요 없죠.'],raise:['{n}개 올리죠.','{n}개. 버틸 수 있겠어요?'],item:['설계대로입니다.','이 카드는 지금 씁니다.'],stake:['가넷까지 걸죠. 겁나요?'],win:['설계대로입니다.'],lose:['…인정하죠.']}}
+};
+GA.CHARS=[
+  {id:'rookie',name:'루키',lv:'b',per:'겁쟁이',g:'?',c1:'#3b6fd8',c2:'#9cc0ff',bio:'처음 무대에 선 신입. 감으로 베팅해요.'},
+  {id:'bear',name:'꼬마곰',lv:'b',per:'의리',g:'곰',c1:'#2f9e6e',c2:'#9fe3c4',bio:'한번 믿으면 끝까지 믿어요.'},
+  {id:'sun',name:'해바라기',lv:'b',per:'의리',g:'해',c1:'#d9a520',c2:'#ffe08a',bio:'밝고 순진한 낙천가.'},
+  {id:'chatty',name:'수다쟁이',lv:'b',per:'변덕',g:'수',c1:'#3aa0c8',c2:'#a6e2f5',bio:'말은 많고 계획은 없어요.'},
+  {id:'gambler',name:'승부사',lv:'a',per:'의리',g:'승',c1:'#8a5bd6',c2:'#d4b8ff',bio:'확률로 승부하는 정면 승부형.'},
+  {id:'fox',name:'여우',lv:'a',per:'기회',g:'여',c1:'#e07a2e',c2:'#ffc08f',bio:'이득이 보이면 누구와도 손잡아요.'},
+  {id:'magic',name:'마술사',lv:'a',per:'변덕',g:'마',c1:'#b04ad0',c2:'#eab3ff',bio:'속임수와 블러핑의 달인.'},
+  {id:'lawyer',name:'변호사',lv:'a',per:'계산',g:'변',c1:'#4f6bd8',c2:'#b3c2ff',bio:'조건을 따지고 계약을 지켜요.'},
+  {id:'arch',name:'설계자',lv:'p',per:'계산',g:'설',c1:'#d4213f',c2:'#ff9aaa',bio:'모든 수를 계산하는 냉정한 승부사.'},
+  {id:'dealer',name:'딜러',lv:'p',per:'기회',g:'딜',c1:'#c8a030',c2:'#ffe39a',bio:'카드를 세고 표정을 읽는 프로.'},
+  {id:'math',name:'수학자',lv:'p',per:'계산',g:'∑',c1:'#2bb5a0',c2:'#9ff0e0',bio:'확률과 경우의 수로만 움직여요.'}
+];
+GA.avatar=(ch)=>{
+  const g='av'+Math.random().toString(36).slice(2,7);
+  return `<svg viewBox="0 0 80 80" width="100%" height="100%" aria-hidden="true"><defs><radialGradient id="${g}" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="${ch.c1}" stop-opacity=".6"/><stop offset="1" stop-color="#06080c"/></radialGradient></defs><path d="M40 2l34 19v38L40 78 6 59V21z" fill="url(#${g})" stroke="${ch.c2}" stroke-opacity=".7"/><path d="M16 70c3-14 13-20 24-20s21 6 24 20" fill="#0b0f16" stroke="${ch.c2}" stroke-opacity=".5"/><circle cx="40" cy="37" r="15" fill="#0b0f16" stroke="${ch.c2}" stroke-opacity=".8"/><text x="40" y="43" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="15" fill="${ch.c2}">${GA.esc(ch.g)}</text></svg>`;
+};
+GA.fly=(fromEl,toEl,n,delay=0,sym='coin')=>{
+  if(!n||!GA.motionOK()||!toEl)return;
+  const a=fromEl?fromEl.getBoundingClientRect():null,b=toEl.getBoundingClientRect();
+  const x1=a?a.left+Math.min(a.width,60)/2:innerWidth/2,y1=a?a.top+a.height/2:-30,x2=b.left+Math.min(b.width||40,60)/2,y2=b.top+b.height/2;
+  for(let i=0;i<Math.min(n,12);i++){
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 20 20');s.innerHTML=`<use href="#${sym}"/>`;GA.$('fx').appendChild(s);
+    const jx=(Math.random()-.5)*24,mx=(x1+x2)/2+jx,my=Math.min(y1,y2)-60-Math.random()*30;
+    s.animate([{transform:`translate(${x1-9}px,${y1-9}px) scale(.6)`,opacity:0},{transform:`translate(${mx-9}px,${my-9}px) scale(1.2) rotateY(180deg)`,opacity:1,offset:.5},{transform:`translate(${x2-9+jx/3}px,${y2-9}px) scale(.8) rotateY(360deg)`,opacity:.9}],{duration:650,delay:delay+i*70,easing:'cubic-bezier(.3,.6,.3,1)',fill:'backwards'}).onfinish=()=>s.remove();
+  }
+};
+GA.countdown=(el,secs,onTick,onDone)=>{
+  let n=secs,t=null;
+  const tick=()=>{if(n===0){el.hidden=true;onDone();return}el.hidden=false;el.innerHTML=`<span class="ring"></span><span class="ring"></span><span class="disc"></span><b>${n}</b>`;onTick&&onTick(n);n--;t=setTimeout(tick,1000)};
+  tick();return ()=>{clearTimeout(t);el.hidden=true};
+};
+/* AI (가장 가벼운 모델로 짧게) */
+let samp=null;
+GA.ai=async()=>{
+  if(samp)return samp;
+  for(let i=0;i<40&&!window.claude;i++)await new Promise(r=>setTimeout(r,250));
+  if(!window.claude)return null;
+  try{const s=await window.claude.use('sample');if(s)samp=s;return s}catch(e){return null}
+};
+/* AI 설정: 이 기기 브라우저에만 저장 */
+GA.aiCfg=()=>{try{return Object.assign({prov:'auto',key:'',model:''},JSON.parse(localStorage.getItem('ga-ai')||'{}'))}catch(e){return {prov:'auto',key:'',model:''}}};
+GA.setAiCfg=c=>{try{localStorage.setItem('ga-ai',JSON.stringify(c))}catch(e){}};
+const GEM=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite'];
+const parseJ=t=>{const m=(t||'').match(/\{[\s\S]*\}/);if(!m)throw {code:'bad',message:(t||'').slice(0,60)};
+  try{return JSON.parse(m[0])}catch(e){try{return JSON.parse(m[0].replace(/[“”]/g,'"').replace(/,\s*}/g,'}'))}catch(e2){throw {code:'bad',message:t.slice(0,60)}}}};
+async function askGemini(prompt,c){
+  const list=c.model?[c.model]:GEM;let last=null;
+  for(const model of list){
+    let res;
+    try{res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c.key},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:400,temperature:.9}})})}
+    catch(e){throw {code:'blocked',message:'외부 연결 차단'}}
+    if(res.status===404){last={code:'model',message:model};continue}
+    if(res.status===429)throw {code:'rate_limited',message:'Gemini 사용량 한도'};
+    if(res.status===400||res.status===401||res.status===403){let m='';try{m=(await res.json()).error.message}catch(e){}throw {code:'key',message:m||('HTTP '+res.status)}}
+    if(!res.ok)throw {code:'error',message:'Gemini HTTP '+res.status};
+    const j=await res.json();const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+    return parseJ(t);
+  }
+  throw last||{code:'model'};
+}
+async function askClaude(prompt){
+  const s=await GA.ai();if(!s)throw {code:'not_granted'};
+  let r;try{r=await s(prompt,{modelTier:'quick',cache:false})}catch(e){throw {code:(e&&e.code)||'error',message:(e&&e.message)||String(e)}}
+  return parseJ((r&&r.text)||'');
+}
+GA.ask=async(prompt)=>{
+  const c=GA.aiCfg();
+  if(c.prov==='gemini'){if(!c.key)throw {code:'nokey'};return askGemini(prompt,c)}
+  if(c.prov==='claude')return askClaude(prompt);
+  /* 자동: Gemini 키가 있으면 Gemini 먼저, 안 되면 AI */
+  if(c.key){try{return await askGemini(prompt,c)}catch(e){if(e.code==='key'||e.code==='bad')throw e;try{return await askClaude(prompt)}catch(e2){throw {...e,claude:(e2&&e2.code)||'error'}}}}
+  return askClaude(prompt);
+};
+GA.aiSettings=()=>{
+  const c=GA.aiCfg(),$$=GA.$;$$('aiKey').value=c.key;$$('aiModel').value=c.model;$$('aiMsg').textContent='';
+  const prov=v=>{c.prov=v;$$('aiProv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===v));
+    $$('aiProvN').textContent={auto:'Gemini 키가 있으면 Gemini를 먼저 쓰고, 안 되면 AI를 써요.',claude:'AI만 써요. claude.ai나 AI 앱 안에서만 돼요.',gemini:'Gemini만 써요. 아래에 API 키가 필요해요.'}[v]};
+  prov(c.prov);$$('aiProv').onclick=e=>{const b=e.target.closest('button');if(b)prov(b.dataset.v)};
+  const read=()=>({prov:c.prov,key:$$('aiKey').value.trim(),model:$$('aiModel').value.trim()});
+  $$('aiTest').onclick=async()=>{const prev=GA.aiCfg();GA.setAiCfg(read());$$('aiMsg').textContent='테스트 중…';
+    try{const r=await GA.ask('게임 캐릭터로서 한국어 한 문장 인사를 해. JSON만: {"reply":"..."}');$$('aiMsg').textContent='연결 성공: "'+String(r.reply||'').slice(0,60)+'"'}
+    catch(e){$$('aiMsg').textContent=GA.askErr(e)}
+    GA.setAiCfg(prev)};
+  $$('aiSave').onclick=()=>{GA.setAiCfg(read());$$('aiSet').hidden=true};
+  $$('aiDel').onclick=()=>{$$('aiKey').value='';GA.setAiCfg({...read(),key:''});$$('aiMsg').textContent='키를 지웠어요.'};
+  $$('aiSet').hidden=false;$$('aiKey').focus();
+};
+/* AI 오류 안내 (원인 코드 포함) */
+GA.askErr=e=>{const t=GA.askErr1(e);return e&&e.claude?`${t} 대신 시도한 AI도 안 됐어요. (AI 코드: ${GA.esc(e.claude)})`:t};
+GA.askErr1=e=>{const c=(e&&e.code)||'error';
+  if(c==='blocked')return '이 화면에서는 Gemini 같은 외부 AI 연결이 막혀 있어요. AI 안의 아티팩트는 외부 사이트에 연결할 수 없어요. AI 설정에서 AI로 바꾸거나, 따로 만든 앱에서 Gemini를 쓰세요. (코드: blocked)';
+  if(c==='key')return `Gemini API 키가 맞지 않거나 권한이 없어요. AI 설정에서 키를 다시 확인해 주세요. (코드: key${e&&e.message?' · '+GA.esc(String(e.message).slice(0,60)):''})`;
+  if(c==='nokey')return 'Gemini를 쓰려면 AI 설정에 API 키를 넣어 주세요. (코드: nokey)';
+  if(c==='model')return 'Gemini 모델 이름을 찾지 못했어요. AI 설정에서 모델 칸을 비우거나 다른 이름을 넣어 주세요. (코드: model)';
+  if(c==='not_granted')return '이 화면에서는 AI 대화를 쓸 수 없어요. claude.ai(웹)나 AI 앱에서 아티팩트를 열고, 처음 말을 걸 때 나오는 허용 창에서 허용해 주세요. 공유 링크로 연 경우 로그인이 필요할 수 있어요. (코드: not_granted)';
+  if(c==='rate_limited')return '요청이 많아 잠시 막혔어요. 조금 뒤 다시 말을 걸어 주세요. (코드: rate_limited)';
+  if(c==='bad')return '대답 형식이 깨져서 읽지 못했어요. 다시 한 번 말을 걸어 주세요. (코드: bad)';
+  return `AI 대답을 받지 못했어요. (코드: ${GA.esc(c)}${e&&e.message?' · '+GA.esc(String(e.message).slice(0,60)):''})`};
+/* 기록 */
+GA.rec=k=>{try{return JSON.parse(localStorage.getItem('ga-rec')||'{}')[k]||{w:0,p:0}}catch(e){return {w:0,p:0}}};
+GA.saveRec=(k,win)=>{try{const all=JSON.parse(localStorage.getItem('ga-rec')||'{}');const r=all[k]||{w:0,p:0};r.p++;if(win)r.w++;all[k]=r;localStorage.setItem('ga-rec',JSON.stringify(all))}catch(e){}};
+GA.pref=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('ga-pref')||'{}')[k];return v===undefined?d:v}catch(e){return d}};
+GA.setPref=(k,v)=>{try{const all=JSON.parse(localStorage.getItem('ga-pref')||'{}');all[k]=v;localStorage.setItem('ga-pref',JSON.stringify(all))}catch(e){}};
+GA.register=g=>{GA.games[g.id]=g;GA.order.push(g.id)};
+}
+</script>
+<script src="g-indian.js"></script>
+<script src="g-bw.js"></script>
+<script src="g-jang.js"></script>
+<script src="g-gyeol.js"></script>
+<script src="g-quattro.js"></script>
+<script src="g-openpass.js"></script>
+<script src="g-stock.js"></script>
+<script src="g-auction.js"></script>
+<script src="g-mm.js"></script>
+<script src="g-ally.js"></script>
+<script src="g-horse.js"></script>
+<script src="g-minus.js"></script>
+<script src="g-formula.js"></script>
+<script src="g-fish.js"></script>
+<script src="g-traitor.js"></script>
+<script src="g-invest.js"></script>
+<script src="g-howmuch.js"></script>
+<script src="g-grandprix.js"></script>
+<script src="guide.js"></script>
+<script>
+/* 커리어 저장 */
+{
+const GA=window.GA;
+const RANKS=[[0,'신입'],[10,'도전자'],[30,'실력자'],[60,'강자'],[100,'지니어스']];
+GA.rank=f=>RANKS.filter(r=>f>=r[0]).pop()[1];
+GA.STYLES={
+  loyal:{n:'의리형',d:'처음 보는 캐릭터도 나를 더 믿어요. (신뢰 +15%)'},
+  gambler:{n:'승부사형',d:'모든 게임을 가넷 1개 더 들고 시작해요.'},
+  schemer:{n:'책략가형',d:'협상과 교환에서 상대가 더 잘 넘어와요.'}
+};
+GA.PAL=[['#d4213f','#ff9aaa'],['#3b6fd8','#9cc0ff'],['#2f9e6e','#9fe3c4'],['#d9a520','#ffe08a'],['#8a5bd6','#d4b8ff'],['#2bb5a0','#9ff0e0']];
+let db=null,uid=null,mode='local';
+const LKEY=k=>'ga-slot-'+k;
+GA.store={
+  async init(){
+    const timeout=new Promise(r=>setTimeout(()=>r(null),10000));
+    try{
+      const got=await Promise.race([(async()=>{if(!window.claude)return null;const d=await window.claude.use('db'),u=await window.claude.use('user');if(!d||!u)return null;const id=await u.id();return id?{d,id}:null})(),timeout]);
+      if(got){db=got.d;uid=got.id;mode='db'}
+    }catch(e){}
+    return mode;
+  },
+  mode:()=>mode,
+  async load(k){
+    if(mode==='db'){try{const sn=await db.doc(`data/users/${uid}/${k}`).get();return sn.exists?{...sn.data()}:null}catch(e){}}
+    try{return JSON.parse(localStorage.getItem(LKEY(k))||'null')}catch(e){return null}
+  },
+  async save(k,v){
+    try{localStorage.setItem(LKEY(k),JSON.stringify(v))}catch(e){}
+    if(mode==='db'){try{await db.doc(`data/users/${uid}/${k}`).set(JSON.parse(JSON.stringify(v)))}catch(e){}}
+  },
+  async del(k){
+    try{localStorage.removeItem(LKEY(k))}catch(e){}
+    if(mode==='db'){try{await db.doc(`data/users/${uid}/${k}`).delete()}catch(e){}}
+  }
+};
+}
+</script>
+<script>
+/* 화면 흐름 */
+{
+const GA=window.GA,$=GA.$,esc=GA.esc;
+let cur=null,opp=null,sets={},stop=null,me=null,slotKey=null,slots={},draft=null,delArm=null;
+const VIEWS=['slots','create','mepage','hub','setup','stage','gpview','guide'];
+let curView='slots',prevView='slots';
+let gpEnd=null;
+function show(v){if(v!==curView){if(v==='guide')prevView=curView;curView=v}for(const id of VIEWS)$(id).hidden=id!==v;$('gbar').hidden=v!=='stage';$('meChip').hidden=!me||v==='stage'||v==='slots'||v==='create'||v==='guide';window.scrollTo(0,0)}
+const meAvatar=()=>GA.avatar({g:me.g,c1:me.c1,c2:me.c2});
+const winsOf=()=>Object.values(me.stats||{}).reduce((a,r)=>a+r.w,0),playsOf=()=>Object.values(me.stats||{}).reduce((a,r)=>a+r.w+r.l+r.d,0);
+function chip(){if(!me)return;$('meAv').innerHTML=meAvatar();$('meName').textContent=me.name;$('meRank').textContent=`${GA.rank(me.fame)} · 명성 ${me.fame}`}
+/* 저장 칸 */
+async function slotsView(){
+  if(stop){stop();stop=null}me=null;$('over').hidden=true;show('slots');
+  $('storeNote').textContent=GA.store.mode()==='db'?'계정에 저장돼요. 같은 계정이면 다른 기기에서도 이어서 할 수 있어요.':'이 휴대폰에 저장돼요. 브라우저 데이터를 지우면 기록도 지워져요.';
+  for(const k of ['s1','s2','s3'])slots[k]=await GA.store.load(k);
+  drawSlots();
+}
+function drawSlots(){
+  $('slotlist').innerHTML=['s1','s2','s3'].map((k,i)=>{const c=slots[k];
+    if(!c)return `<div class="slot empty"><b>빈 저장 칸 ${i+1}</b><div class="acts"><button class="act go" data-new="${k}">새로 시작</button></div></div>`;
+    const w=Object.values(c.stats||{}).reduce((a,r)=>a+r.w,0),p=Object.values(c.stats||{}).reduce((a,r)=>a+r.w+r.l+r.d,0);
+    return `<div class="slot"><span class="av">${GA.avatar({g:c.g,c1:c.c1,c2:c.c2})}</span><span><b>${esc(c.name)}</b><small>${GA.rank(c.fame)} · 명성 ${c.fame} · ${p}전 ${w}승 · ${GA.STYLES[c.style].n}</small><small>마지막 플레이 ${esc(c.last||'-')}</small></span>
+      <div class="acts"><button class="act go" data-load="${k}">이어하기</button><button class="act" data-new="${k}">새로 시작</button><button class="act" data-del="${k}">${delArm===k?'정말 삭제할까요?':'삭제'}</button></div></div>`}).join('');
+}
+$('slotlist').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.load){slotKey=b.dataset.load;me=slots[slotKey];me.trust=me.trust||{};me.vs=me.vs||{};me.stats=me.stats||{};me.hist=me.hist||[];hub();return}
+  if(b.dataset.new){if(slots[b.dataset.new]&&delArm!==b.dataset.new+'n'){delArm=b.dataset.new+'n';b.textContent='덮어쓰고 새로 시작?';return}delArm=null;slotKey=b.dataset.new;createView();return}
+  if(b.dataset.del){const k=b.dataset.del;if(delArm!==k){delArm=k;drawSlots();return}delArm=null;await GA.store.del(k);slots[k]=null;drawSlots()}
+};
+/* 캐릭터 만들기 */
+const GLY=['★','♠','♛','◆','☾','⚡','♥','♣'];
+function createView(){draft={name:'',g:'★',pal:0,style:'loyal'};$('cName').value='';drawCreate();show('create');$('cName').focus()}
+function drawCreate(){
+  const [c1,c2]=GA.PAL[draft.pal];const g=draft.g==='이름'?(draft.name[0]||'?'):draft.g;
+  $('cAv').innerHTML=GA.avatar({g,c1,c2});$('cPrev').textContent=draft.name||'이름';
+  $('cGlyph').innerHTML=['이름',...GLY].map(x=>`<button role="radio" aria-checked="${draft.g===x}" data-g="${x}">${x==='이름'?(draft.name[0]?esc(draft.name[0]):'가'):x}</button>`).join('');
+  $('cColor').innerHTML=GA.PAL.map(([a,b],i)=>`<button role="radio" aria-checked="${draft.pal===i}" aria-label="색 ${i+1}" data-i="${i}" style="background:radial-gradient(circle at 40% 35%,${b},${a})"></button>`).join('');
+  $('cStyle').innerHTML=Object.entries(GA.STYLES).map(([k,v])=>`<button role="radio" aria-checked="${draft.style===k}" data-s="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('');
+  $('cMake').disabled=!draft.name.trim();
+}
+$('cName').oninput=e=>{draft.name=e.target.value;drawCreate()};
+$('cGlyph').onclick=e=>{const b=e.target.closest('button');if(b){draft.g=b.dataset.g;drawCreate()}};
+$('cColor').onclick=e=>{const b=e.target.closest('button');if(b){draft.pal=+b.dataset.i;drawCreate()}};
+$('cStyle').onclick=e=>{const b=e.target.closest('button');if(b){draft.style=b.dataset.s;drawCreate()}};
+$('cBack').onclick=slotsView;
+$('cMake').onclick=async()=>{
+  const name=draft.name.trim().slice(0,8);if(!name)return;
+  const [c1,c2]=GA.PAL[draft.pal];
+  me={v:1,name,g:draft.g==='이름'?name[0]:draft.g,c1,c2,style:draft.style,fame:0,created:new Date().toLocaleDateString('ko-KR'),last:'',stats:{},vs:{},trust:{},hist:[]};
+  slots[slotKey]=me;await persist();hub();
+};
+function stamp(){const d=new Date();return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+async function persist(){if(!me||!slotKey)return;me.last=stamp();await GA.store.save(slotKey,me)}
+GA.me=()=>me;GA.persist=()=>persist();GA.show=v=>show(v);
+GA.getTrust=(id,def)=>me&&me.trust[id]!==undefined?me.trust[id]:Math.min(.95,def+(me&&me.style==='loyal'?.15:0));
+GA.setTrust=(id,v)=>{if(me)me.trust[id]=Math.round(v*100)/100};
+/* 커리어 화면 */
+function mePage(){
+  const p=playsOf(),w=winsOf();
+  const rows=GA.order.map(k=>{const r=me.stats[k];if(!r)return '';return `<tr><td>${GA.games[k].title}</td><td class="r">${r.w}승 ${r.l}패${r.d?` ${r.d}무`:''}</td></tr>`}).join('');
+  const vs=GA.CHARS.map(c=>{const r=me.vs[c.id]||{w:0,l:0,d:0};const t=GA.getTrust(c.id,{'의리':.6,'겁쟁이':.5,'계산':.5,'기회':.45,'변덕':.5}[c.per]);
+    return `<tr><td>${esc(c.name)} <span class="lvl ${c.lv}">${GA.LV[c.lv].lvl}</span></td><td class="r">${r.w}승 ${r.l}패</td><td><div class="trust" title="신뢰 ${Math.round(t*100)}"><i style="width:${Math.round(t*100)}%"></i></div></td></tr>`}).join('');
+  const hist=me.hist.slice(0,20).map(h=>`<li><b>${esc(h.t)}</b> ${esc(h.game)} vs ${esc(h.opp)} · ${h.res==='win'?'승리':h.res==='lose'?'패배':'무승부'}${h.fame?` (명성 +${h.fame})`:''}</li>`).join('');
+  $('mepage').innerHTML=`<div class="head"><span class="av">${meAvatar()}</span><div><b>${esc(me.name)}</b><span class="lvl" style="color:var(--gold2)">${GA.rank(me.fame)}</span> <span class="note">${GA.STYLES[me.style].n} · ${esc(me.created)} 시작</span></div></div>
+    <div class="stats"><div><b>${me.fame}</b><small>명성</small></div><div><b>${p}</b><small>경기</small></div><div><b>${p?Math.round(w/p*100):0}%</b><small>승률</small></div></div>
+    <h3>게임별 전적</h3>${rows?`<table class="tbl"><tbody>${rows}</tbody></table>`:'<p class="note">아직 경기가 없어요.</p>'}
+    <h3>캐릭터 상대 전적과 신뢰</h3><table class="tbl"><thead><tr><th>캐릭터</th><th class="r">전적</th><th>나에 대한 신뢰</th></tr></thead><tbody>${vs}</tbody></table>
+    <h3>최근 경기</h3><ul class="log">${hist||'<li>아직 경기가 없어요.</li>'}</ul>
+    <p class="note">명성은 이길 때 상대 레벨만큼 올라요 (비기너 1 · 아마추어 2 · 프로 3). 신뢰는 콰트로 교환과 앞으로의 그랑프리 협상에서 쌓이고 깎여요.</p>
+    <div class="row2" style="margin-top:18px"><button class="act" id="mSwitch">저장 칸으로 (저장됨)</button><button class="act go" id="mHub">아케이드로</button></div>`;
+  $('mSwitch').onclick=async()=>{await persist();slotsView()};$('mHub').onclick=hub;
+  show('mepage');
+}
+/* 아케이드 */
+function hub(){
+  if(stop){stop();stop=null}
+  $('stage').innerHTML='';$('over').hidden=true;chip();
+  $('prof').innerHTML=`<span class="av">${meAvatar()}</span><span><b>${esc(me.name)}</b><small>${GA.rank(me.fame)} · 명성 ${me.fame} · ${playsOf()}전 ${winsOf()}승</small></span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" id="pGuide">가이드</button><button class="ghost" id="pAI">AI 설정</button><button class="ghost" id="pMe">커리어</button></span>`;
+  $('pMe').onclick=mePage;$('pGuide').onclick=()=>GA.guide();$('pAI').onclick=()=>GA.aiSettings();
+  const card=k=>{const g=GA.games[k],r=me.stats[k];
+    return `<button class="gc" data-k="${k}"><span class="art">${g.art}</span><b>${g.title}</b><small>${g.desc}</small><span class="tags">${g.tags.map(t=>`<span>${t}</span>`).join('')}</span><span class="rec">${r?`${r.w+r.l+r.d}전 ${r.w}승`:'아직 기록 없음'}</span></button>`};
+  const KIND=k=>GA.games[k].field?'main':['gyeol','openpass'].includes(k)?'both':'dm';
+  const SEC=[['dm','데스매치용 · 1:1','그랑프리에서 탈락을 걸고 1:1로 붙는 게임이에요.'],['both','겸용 · 1:1과 전원','1:1로도, 12명 전원으로도 할 수 있어 메인매치와 데스매치에 모두 나와요.'],['main','메인매치용 · 전원 참가','남은 사람 모두가 함께하는 게임이에요. 연합과 배신이 승부를 갈라요.']];
+  $('games').innerHTML='<div class="gsec"><b>그랑프리</b><small>메인매치와 데스매치를 이어 가는 12인 서바이벌이에요.</small></div>'+`<button class="gc gp" id="gpCard"><span class="soon">${me.gp&&me.gp.phase!=='done'?'진행 중 · 이어하기':me.gpBest?'최고 '+esc(me.gpBest):'NEW'}</span><b>그랑프리</b><small>12명 서바이벌. 매 라운드 전원 메인매치 → 꼴찌는 상대를 지목해 1:1 데스매치 → 지면 탈락. 4강부터 3판 2선승. 쉬는 시간에는 연합·협상·배신.</small></button>`+SEC.map(([kd,t,d])=>`<div class="gsec"><b>${t}</b><small>${d}</small></div>`+GA.order.filter(k=>KIND(k)===kd).map(card).join('')).join('');
+  $('gpCard').onclick=()=>GA.gp.open();
+  show('hub');
+}
+function setup(k){
+  cur=GA.games[k];sets={};
+  $('sTitle').textContent=cur.title;$('sSub').textContent=cur.sub;
+  $('sRules').innerHTML=cur.rules.map(t=>`<li>${t}</li>`).join('');
+  $('sOppH').textContent=cur.field?'참가자 (11명 모두 같은 판에 참가해요)':cur.multi?'상대 (나머지 캐릭터는 교환 상대로 나와요)':'상대';
+  $('sChars').style.pointerEvents=cur.field?'none':'';
+  const last=GA.pref('opp-'+k,'gambler');opp=GA.CHARS.find(c=>c.id===last)||GA.CHARS[4];
+  drawChars();for(const o of cur.opts)sets[o.k]=GA.pref(k+'-'+o.k,o.d);drawOpts();show('setup');
+}
+function drawChars(){
+  $('sChars').innerHTML=GA.CHARS.map(c=>{const r=me.vs[c.id];return `<button class="ch" data-id="${c.id}" aria-pressed="${c===opp}"><span class="av">${GA.avatar(c)}</span><span><b>${c.name} <span class="lvl ${c.lv}">${GA.LV[c.lv].lvl}</span></b><small>${r?`상대 전적 ${r.w}승 ${r.l}패`:c.bio}</small></span></button>`}).join('');
+}
+function drawOpts(){
+  $('sOpts').innerHTML=cur.opts.map(o=>`<div class="opt"><span>${o.l}</span><div class="seg" role="radiogroup" aria-label="${o.l}" data-k="${o.k}">${o.v.map(([v,t])=>`<button role="radio" aria-checked="${sets[o.k]===v}" data-v='${JSON.stringify(v)}'>${t}</button>`).join('')}</div></div>`).join('')+(me.style==='gambler'?'<p class="note" style="margin:0">승부사형이라 가넷 1개를 더 들고 시작해요.</p>':'');
+}
+$('sChars').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;opp=GA.CHARS.find(c=>c.id===b.dataset.id);GA.setPref('opp-'+cur.id,opp.id);drawChars()};
+$('sOpts').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentElement.dataset.k;sets[k]=JSON.parse(b.dataset.v);GA.setPref(cur.id+'-'+k,sets[k]);drawOpts()};
+function start(){
+  $('over').hidden=true;$('stage').innerHTML='';
+  $('gTitle').textContent=cur.title;
+  let gar=(sets.gar===undefined?3:sets.gar)+(me.style==='gambler'?1:0);$('gGar').textContent=gar;
+  const fieldMode=cur.field||sets.mm==='all';
+  if(fieldMode)opp=GA.CHARS.find(c=>c.id==='arch');
+  const ctx={opp,L:GA.LV[opp.lv],set:{...sets},npcs:GA.CHARS.filter(c=>c!==opp),field:fieldMode?GA.CHARS.slice():undefined,me,
+    get gar(){return gar},
+    spend(n=1){if(gar<n)return false;gar-=n;$('gGar').textContent=gar;return true},
+    setGar(n){gar=n;$('gGar').textContent=gar},
+    end(res,msg){
+      const fame=res==='win'?{b:1,a:2,p:3}[opp.lv]:0;
+      const st=me.stats[cur.id]||(me.stats[cur.id]={w:0,l:0,d:0});st[res==='win'?'w':res==='lose'?'l':'d']++;
+      if(!fieldMode){const v=me.vs[opp.id]||(me.vs[opp.id]={w:0,l:0,d:0});v[res==='win'?'w':res==='lose'?'l':'d']++}
+      me.fame+=fame;me.hist.unshift({t:stamp(),game:cur.title,opp:opp.name,res,fame});me.hist=me.hist.slice(0,40);
+      persist();chip();
+      $('ovT').textContent=res==='win'?'승리':res==='lose'?'패배':'무승부';$('ovT').className=res;
+      $('ovP').textContent=(msg||'')+(fame?` · 명성 +${fame}`:'');$('over').hidden=false;$('ovAgain').focus()}};
+  show('stage');
+  stop=cur.mount($('stage'),ctx)||null;
+}
+GA.hub=()=>hub();
+GA.runGame=({game,opp:o,sets:st,gar:g0,label,onEnd,field,allies,npcAllies})=>{
+  if(stop){stop();stop=null}
+  cur=GA.games[game];opp=o;$('over').hidden=true;$('stage').innerHTML='';$('gTitle').textContent=cur.title+' · 그랑프리';
+  let gar=g0;$('gGar').textContent=gar;
+  const st2={...st,gar:g0};
+  const ctx={opp:o,L:GA.LV[o.lv],set:st2,npcs:GA.CHARS.filter(c=>c!==o),field,allies,npcAllies,me,gp:true,
+    get gar(){return gar},spend(n=1){if(gar<n)return false;gar-=n;$('gGar').textContent=gar;return true},setGar(n){gar=n;$('gGar').textContent=gar},
+    end(res,msg,extra){
+      const s1=me.stats[cur.id]||(me.stats[cur.id]={w:0,l:0,d:0});s1[res==='win'?'w':res==='lose'?'l':'d']++;
+      if(!field){const v=me.vs[o.id]||(me.vs[o.id]={w:0,l:0,d:0});v[res==='win'?'w':res==='lose'?'l':'d']++}
+      $('ovT').textContent=res==='win'?'승리':res==='lose'?'패배':'무승부';$('ovT').className=res;
+      $('ovP').textContent=(msg||'')+` · 남은 가넷 ${gar}`;$('ovAgain').hidden=true;$('ovHub').textContent=label||'계속';
+      gpEnd=()=>{gpEnd=null;$('ovAgain').hidden=false;$('ovHub').textContent='아케이드로';$('over').hidden=true;if(stop){stop();stop=null}onEnd(res,gar,extra)};
+      $('over').hidden=false;$('ovHub').focus()}};
+  show('stage');stop=cur.mount($('stage'),ctx)||null;
+};
+$('sStart').onclick=()=>{if(stop){stop();stop=null}start()};
+$('sGuide').onclick=()=>GA.guide(cur.id);$('slotGuide').onclick=()=>GA.guide();
+GA.setup=k=>{if(!me)return slotsView();setup(k)};
+GA.back=()=>{if(prevView==='setup'&&cur)return setup(cur.id);if(prevView==='hub'&&me)return hub();if(prevView==='gpview'&&me)return GA.gp.open();if(prevView==='mepage'&&me)return mePage();if(prevView==='slots'||!me)return slotsView();me?hub():slotsView()};
+$('games').onclick=e=>{const b=e.target.closest('.gc[data-k]');if(b)setup(b.dataset.k)};
+$('home').onclick=()=>{if(me){persist();hub()}else slotsView()};$('quit').onclick=()=>{if(stop){stop();stop=null}persist();if(me&&me.gp&&me.gp.phase!=='done'&&$('gTitle').textContent.includes('그랑프리')){GA.gp.open()}else hub()};$('ovHub').onclick=()=>{if(gpEnd)return gpEnd();hub()};
+$('meChip').onclick=()=>{if(stop){stop();stop=null}mePage()};
+$('ovAgain').onclick=()=>{if(stop){stop();stop=null}start()};
+(async()=>{await GA.store.init();slotsView()})();
+}
+</script>
+<script>
+/* 독립 앱: AI 없이 Gemini만 */
+{
+const GA=window.GA,base=GA.aiCfg,err1=GA.askErr1;
+GA.ai=async()=>null;
+GA.aiCfg=()=>({...base(),prov:'gemini'});
+GA.askErr1=e=>{const c=(e&&e.code)||'error';
+  if(c==='blocked')return '인터넷에 연결되지 않아 AI 대화를 못 했어요. 연결을 확인해 주세요. 버튼과 신호는 그대로 쓸 수 있어요. (코드: offline)';
+  if(c==='nokey')return 'AI 대화를 쓰려면 첫 화면 프로필의 AI 설정에 Gemini API 키를 넣어 주세요. 버튼과 신호는 그대로 쓸 수 있어요.';
+  if(c==='rate_limited')return 'Gemini 무료 사용량 한도에 걸렸어요. 잠시 뒤 다시 말을 걸어 주세요. (코드: rate_limited)';
+  if(c==='bad')return '대답 형식이 깨져서 읽지 못했어요. 다시 한 번 말을 걸어 주세요. (코드: bad)';
+  return err1(e).replace(/Claude/g,'AI')};
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

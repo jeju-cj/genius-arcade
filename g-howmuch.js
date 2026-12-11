@@ -1,0 +1,90 @@
+/* 하우머치 (전원 참가, 아케이드 규칙) */
+{
+const GA=window.GA,esc=GA.esc;
+const ITEMS=['청자 찻잔','금시계','명화 스케치','다이아 반지','고서 한 권','은 촛대','옥 도장','오르골','자개 함','골동 항아리','동전 수집첩','만년필'];
+function mount(root,ctx){
+  const K=GA.mmKit(ctx),{field,ids,chOf,nm,allies,pairs,betray,later,$}=K;
+  const N=ctx.set.lots||8,COINS=60,NOISE=10;
+  root.innerHTML=`<div class="mm hm"><section class="table">
+    <div class="top"><div><span class="note" style="margin:0">하우머치 · <span id="lotL"></span></span><div class="big" id="score"></div><small class="note" style="margin:0">내 점수 (코인 + 산 물건의 진짜 가치)</small></div><div class="note" style="margin:0;text-align:right">남은 코인 <b id="coins" style="color:var(--gold2);font-size:22px"></b><br>순위 <b id="rank"></b></div></div>
+    <div class="panel"><h3 id="item"></h3><p class="note" style="margin:0">진짜 가치는 10~50 사이예요. 감정사들의 의견은 조금씩 틀려요.</p><div class="chips" id="hints"></div>
+      <div class="tools"><button class="gbtn" id="appr">가넷 1개로 정밀 감정</button></div></div>
+    <div class="step" id="bidBox"><div class="stepv"><span id="bidV">0</span><small>내 입찰 코인</small></div><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
+    <button class="act go" id="go" style="width:100%;margin-top:12px">입찰</button>
+    <p class="result" id="result" style="margin-top:12px"></p></section>
+    <div class="panel"><h3 id="ldH">순위</h3><table class="lead" id="lead"></table></div>
+    <div id="ally"></div>
+    <details class="rules"><summary>게임 규칙</summary><ul>
+      <li>모두 코인 ${COINS}개로 시작해요. 물건 ${N}개가 하나씩 경매에 나와요. 진짜 가치는 10~50 사이예요.</li>
+      <li>물건마다 모두 몰래 감정 의견을 하나씩 받아요. 진짜 가치에서 최대 ±${NOISE}만큼 틀려요.</li>
+      <li>연합은 자기 감정 의견을 알려 줘요(거짓일 수도 있어요). 가넷 1개로 정밀 감정(±2)을 받을 수 있어요.</li>
+      <li>모두 몰래 입찰해서 가장 많이 쓴 한 명이 그 금액을 내고 물건을 가져가요. 최고 입찰이 동률이면 유찰.</li>
+      <li>점수 = 남은 코인 + 산 물건들의 진짜 가치. 가치보다 비싸게 사면 손해예요. 1위가 승리.</li>
+      <li>아케이드 규칙으로 재구성했어요.</li></ul></details>
+    <section style="margin-top:14px"><h3 style="margin:0 0 8px;font-size:18px">기록</h3><ul class="log" id="log"></ul></section></div>`;
+  let S,AP=null;
+  const P=id=>S.pl[id],score=id=>P(id).coins+P(id).val;
+  const est=v=>Math.max(5,v+Math.round((Math.random()*2-1)*NOISE));
+  function init(){
+    const names=GA.shuffle(ITEMS.slice());
+    S={lots:Array.from({length:N},(_,i)=>({n:names[i%names.length],v:10+Math.floor(Math.random()*41)})),i:0,pl:{},bid:0,phase:'bid',last:null,log:[]};
+    for(const id of ids)S.pl[id]={coins:COINS,val:0,items:[]};
+    deal();render();
+  }
+  function deal(){
+    const v=S.lots[S.i].v;S.est={};for(const id of ids)S.est[id]=est(v);
+    S.hints=[{src:'내 감정',x:S.est.me}];
+    for(const a of allies){const t=S.est[a],x=betray(a,1.2)?Math.max(5,t+(Math.random()<.5?-1:1)*(8+Math.floor(Math.random()*8))):t;S.hints.push({src:chOf(a).name+' (연합)',x});AP&&AP.ping(a,`${S.lots[S.i].n}, 제 감정은 ${x}이에요.`)}
+    S.appr=false;S.bid=0;S.yield=false;S.bt=[];
+  }
+  function aiBid(id){
+    const c=chOf(id),p=P(id),left=N-S.i;
+    let e=S.est[id];const m=pairs[id];if(m&&c.lv!=='b')e=Math.round((e+S.est[m])/2);
+    const k=c.lv==='p'?.72+Math.random()*.12:c.lv==='a'?.68+Math.random()*.24:.5+Math.random()*.7;
+    let b=Math.round(e*k);
+    b=Math.min(b,Math.round(p.coins*(left<=2?1:.55)));
+    return Math.max(0,Math.min(p.coins,b));
+  }
+  function place(){
+    if(S.phase!=='bid')return;
+    const L=S.lots[S.i],bids={me:Math.min(S.bid,P('me').coins)};
+    for(const c of field){bids[c.id]=aiBid(c.id);if(S.yield&&allies.has(c.id)){if(betray(c.id)){S.bt.push(c.id)}else bids[c.id]=0}}
+    for(const b of S.bt){GA.setTrust(b,K.trust(b)-.05);S.log.unshift(`배신! ${nm(b)}가 양보 약속을 어기고 ${bids[b]}코인을 걸었어요.`)}
+    const max=Math.max(...Object.values(bids)),top=Object.keys(bids).filter(k=>bids[k]===max);
+    let w=null;if(max>0&&top.length===1){w=top[0];P(w).coins-=max;P(w).val+=L.v;P(w).items.push(L)}
+    S.log.unshift(`<b>${S.i+1}. ${L.n} (진짜 ${L.v})</b> ${w?`${nm(w)} ${max}코인 낙찰 (${L.v-max>=0?'+':''}${L.v-max})`:'유찰'} · 내 입찰 ${bids.me}`);
+    S.last={bids,w,max,v:L.v};S.phase='show';render();
+    later(()=>{S.i++;if(S.i>=N){S.phase='end';render();K.finish(K.rankBy(score,id=>P(id).coins),`${score('me')}점`,id=>`${score(id)}점`)}else{deal();S.phase='bid';render()}},2600);
+  }
+  function render(){
+    const me=P('me'),bid=S.phase==='bid',rank=K.rankBy(score),L=S.lots[Math.min(S.i,N-1)];
+    $('lotL').textContent=`${Math.min(S.i+1,N)} / ${N}번 물건`;$('score').textContent=`${score('me')}점`;$('coins').textContent=me.coins;$('rank').textContent=`${rank.indexOf('me')+1} / ${ids.length}`;
+    $('item').textContent=S.phase==='end'?'경매 종료':S.phase==='show'?`${L.n} · 진짜 가치 ${L.v}`:L.n;
+    $('hints').innerHTML=S.phase==='end'?'':S.hints.map(h=>`<span class="chip">${h.x}<small>${esc(h.src)}</small></span>`).join('');
+    $('appr').disabled=!bid||S.appr||ctx.gar<1;
+    S.bid=Math.max(0,Math.min(S.bid,me.coins));$('bidV').textContent=S.bid;
+    $('bidBox').querySelectorAll('button').forEach(b=>b.disabled=!bid);
+    $('go').disabled=!bid;$('go').textContent=bid?`${S.bid}코인 입찰`:S.phase==='show'?'다음 물건 준비 중…':'경매 종료';
+    $('result').textContent=S.phase==='show'&&S.last?(S.last.w?`${S.last.w==='me'?'낙찰!':`${chOf(S.last.w).name} 낙찰.`} ${S.last.max}코인 → 가치 ${S.last.v}`:'유찰됐어요.'):S.phase==='end'?`최종 ${score('me')}점`:'';
+    const show=S.phase==='show'&&S.last;
+    $('ldH').textContent=show?'이번 물건 입찰 결과':'순위';
+    $('lead').innerHTML=show?K.table(Object.keys(S.last.bids).sort((a,b)=>S.last.bids[b]-S.last.bids[a]).map(id=>({id,cls:id===S.last.w?'win':'',cells:[`${S.last.bids[id]}코인`]})))
+      :K.table(rank.map((id,i)=>({id,n:i+1,cells:[`물건 ${P(id).items.length}개`,`코인 ${P(id).coins}`,`${S.phase==='end'||id==='me'?score(id)+'점':'?'}`]})));
+    $('log').innerHTML=S.log.map(l=>`<li>${l}</li>`).join('')||'<li>감정 경매가 시작됐어요.</li>';
+  }
+  $('bidBox').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b||S.phase!=='bid')return;S.bid+=+b.dataset.d;render()};
+  $('appr').onclick=()=>{if(S.phase!=='bid'||S.appr||!ctx.spend(1))return;S.appr=true;const v=S.lots[S.i].v;S.hints.push({src:'정밀 감정',x:v+Math.round((Math.random()*2-1)*2)});render()};
+  $('go').onclick=place;
+  AP=K.panel({game:'하우머치',
+    help:['물건마다 연합이 자기 감정 의견을 알려 줘요. 배신하면 크게 틀린 숫자를 말해요.','"이번 물건 양보해": 연합은 이번 물건에 입찰하지 않아요(배신 가능).'],
+    signals:[{k:'yield',label:'이번 물건 양보해',when:()=>S.phase==='bid'&&!S.yield}],
+    onSignal(k){if(k==='yield'){S.yield=true;return {}}},
+    brief:()=>`${S.i+1}번째 물건 ${S.lots[Math.min(S.i,N-1)].n}, 플레이어 코인 ${P('me').coins}.`,onChange:render});
+  init();
+  return K.stop;
+}
+GA.register({id:'howmuch',title:'하우머치',sub:'감정 의견을 모아 진짜 가치를 추리하는 경매',desc:'모두가 조금씩 틀린 감정 의견을 받아요. 연합의 의견을 모아 진짜 가치보다 싸게 사는 사람이 이겨요.',tags:['전원 참가','경매','추리'],multi:true,field:true,
+  art:`<svg viewBox="0 0 120 80"><path d="M40 62h40l-6-30H46z" fill="#5b9bff"/><ellipse cx="60" cy="32" rx="16" ry="5" fill="#8fc2ff"/><text x="92" y="34" font-size="22" font-weight="800" fill="#f2c14e">?</text><text x="18" y="56" font-size="16" font-weight="800" fill="#f2c14e">₩</text></svg>`,
+  rules:['물건마다 진짜 가치(10~50)에서 조금씩 틀린 감정 의견을 받아요.','연합이 의견을 나눠 주고(거짓 가능), 가넷으로 정밀 감정을 받을 수 있어요.','모두 몰래 입찰해서 최고가 한 명이 사요. 동률이면 유찰.','점수 = 남은 코인 + 산 물건의 진짜 가치. 1위가 승리.'],
+  opts:[{k:'lots',l:'물건 수',v:[[6,'6개'],[8,'8개'],[10,'10개']],d:8}],mount});
+}
