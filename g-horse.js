@@ -11,15 +11,17 @@ const css=`
 .hr .ln .d small{display:block;font-family:"Noto Sans KR";font-size:11px;color:var(--gold2)}
 `;
 const HS=[{n:'번개',c:'#f2c14e'},{n:'천둥',c:'#8fc2ff'},{n:'폭풍',c:'#4fd08a'},{n:'회오리',c:'#c79bff'},{n:'해일',c:'#ff7a8f'}];
-const LEGS=4,MULT=[5,4,3,2],COINS=20,POWS=[1,1,2,3,4];
-const rp=()=>POWS[Math.floor(Math.random()*POWS.length)],r3=()=>Math.floor(Math.random()*3);
+const LEGS=4,MULT=[5,4,3,2],COINS=20,POWS=[1,1,2,2,3],TYS=['e','e','l','l','s'];
+/* 주법: 선행형은 초반에, 추입형은 후반에 힘을 내고, 꾸준형은 고르게 달려요 */
+const BON={e:[3,2,0,0],l:[0,0,2,4],s:[1,1,1,1]},TYN={e:'선행형',l:'추입형',s:'꾸준형'};
+const rp=()=>({m:POWS[Math.floor(Math.random()*POWS.length)],y:TYS[Math.floor(Math.random()*TYS.length)]}),r3=()=>Math.floor(Math.random()*3);
 function mount(root,ctx){
   const K=GA.mmKit(ctx),{field,ids,chOf,nm,allies,pairs,trust,betray,later,$}=K;
   if(!document.getElementById('css-hr')){const st=document.createElement('style');st.id='css-hr';st.textContent=css;document.head.appendChild(st)}
   root.innerHTML=`<div class="mm hr"><section class="table">
     <div class="top"><div><span class="note" style="margin:0">사기 경마 · <span id="legL"></span></span><div class="big" id="coins"></div><small class="note" style="margin:0">내 코인 · 순위 <b id="rank"></b></small></div><div class="note" style="margin:0;text-align:right">이번 구간 배당 <b id="mult" style="color:var(--gold2);font-size:22px"></b></div></div>
     <div class="track" id="track"></div>
-    <div class="panel"><h3>내가 아는 정보</h3><p class="note" style="margin:0">실력 카드는 끝까지 유효하고(구간마다 실력 + 0~2칸), 이번 카드는 이번 구간 이동만 알려 줘요. 연합·구매 정보는 거짓일 수도 있어요.</p><div class="chips" id="info"></div></div>
+    <div class="panel"><h3>내가 아는 정보</h3><p class="note" style="margin:0">실력 카드는 끝까지 유효해요(실력과 주법). 선행형은 1·2구간, 추입형은 3·4구간에 강하고, 꾸준형은 고르게 달려요. 이번 카드는 이번 구간 이동만 알려 줘요. 연합·구매 정보는 거짓일 수도 있어요.</p><div class="chips" id="info"></div></div>
     <div class="panel"><h3>베팅</h3><p class="note" style="margin:0">최종 1등 말에 건 베팅만 배당을 받아요. 일찍 걸수록 배당이 커요.</p>
       <div class="opts" id="horses"></div>
       <div class="step" id="amt"><div class="stepv"><span id="amtV">0</span><small>걸 코인</small></div><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div>
@@ -32,8 +34,9 @@ function mount(root,ctx){
     <div class="panel"><h3 id="ldH">순위</h3><table class="lead" id="lead"></table></div>
     <div id="ally"></div>
     <details class="rules"><summary>게임 규칙</summary><ul>
-      <li>말 5마리가 ${LEGS}구간을 달려요. 말마다 숨겨진 <b>실력</b>(1~4, 다섯 마리가 1·1·2·3·4를 하나씩)이 있고, 구간마다 실력 + 0~2칸을 달려요. 합계가 가장 큰 말이 1등이에요(동점이면 마지막 구간에서 더 달린 말).</li>
-      <li>모두 코인 ${COINS}개로 시작해요. 구간마다 정보 카드 2장을 몰래 받아요. <b>실력 카드</b>("회오리 실력 4")는 끝까지 유효하고, <b>이번 카드</b>("회오리 이번 +5")는 이번 구간 이동만 알려 줘요.</li>
+      <li>말 5마리가 ${LEGS}구간을 달려요. 말마다 숨겨진 <b>실력</b>(1~3)과 <b>주법</b>이 있어요. 구간마다 실력 + 주법 보너스 + 0~2칸을 달리고, 합계가 가장 큰 말이 1등이에요(동점이면 마지막 구간에서 더 달린 말).</li>
+      <li>주법: <b>선행형</b>(2마리)은 1구간 +3·2구간 +2, <b>추입형</b>(2마리)은 3구간 +2·4구간 +4, <b>꾸준형</b>(1마리)은 매 구간 +1. 초반 선두가 끝까지 간다는 보장이 없어요.</li>
+      <li>모두 코인 ${COINS}개로 시작해요. 구간마다 정보 카드 2장을 몰래 받아요. <b>실력 카드</b>("회오리 실력 2 · 추입형")는 끝까지 유효하고, <b>이번 카드</b>("회오리 이번 +5")는 이번 구간 이동만 알려 줘요</li>
       <li>구간마다 한 말에 코인을 걸 수 있어요. 1등 말에 건 코인은 ${MULT.map((m,i)=>`${i+1}구간 ×${m}`).join(', ')}로 돌려받고, 나머지는 잃어요. 정보를 모아 일찍 확신할수록 크게 벌어요</li>
       <li>연합은 자기 카드를 알려 줘요(거짓일 수도). 코인 2개로 다른 사람의 카드를 살 수도 있어요.</li>
       <li>사기: 가넷 1개로 "어떤 말이 이번 구간 크게 달린다/멈춘다"는 소문을 퍼뜨려요. 나를 믿는 사람들이 속아서 잘못 걸어요.</li>
@@ -42,16 +45,16 @@ function mount(root,ctx){
   let S,AP=null;
   const P=id=>S.pl[id];
   function init(){
-    const pow=GA.shuffle(POWS.slice());
-    S={pow,memo:[],leg:0,mv:Array.from({length:LEGS},()=>HS.map((_,h)=>pow[h]+r3())),pos:HS.map(()=>0),pl:{},h:null,amt:0,phase:'bet',bought:false,rumor:null,rOpen:false,last:null,log:[],say:''};
+    const pow=GA.shuffle(POWS.slice()),ty=GA.shuffle(TYS.slice());
+    S={pow,ty,memo:[],leg:0,mv:Array.from({length:LEGS},(_,l)=>HS.map((_,h)=>pow[h]+BON[ty[h]][l]+r3())),pos:HS.map(()=>0),pl:{},h:null,amt:0,phase:'bet',bought:false,rumor:null,rOpen:false,last:null,log:[],say:''};
     for(const id of ids)S.pl[id]={coins:COINS,tix:[],know:{},pk:{}};
     deal();render();
   }
   /* 정보 카드: 말의 숨은 실력(계속 유효) 또는 이번 구간 이동 칸수 */
-  function card(){const h=Math.floor(Math.random()*HS.length);return Math.random()<.5?{t:'pow',h,m:S.pow[h]}:{t:'leg',h,m:S.mv[S.leg][h]}}
-  function lie(c){let m;do m=c.t==='pow'?1+Math.floor(Math.random()*4):1+Math.floor(Math.random()*6);while(m===c.m);return {...c,m,lie:true}}
-  const lab=c=>c.t==='pow'?`${HS[c.h].n} 실력 ${c.m}`:`${HS[c.h].n} 이번 +${c.m}`;
-  const learn=(id,c)=>{if(c.t==='pow')P(id).pk[c.h]=c.m;else P(id).know[c.h]=c.m};
+  function card(){const h=Math.floor(Math.random()*HS.length);return Math.random()<.5?{t:'pow',h,m:S.pow[h],y:S.ty[h]}:{t:'leg',h,m:S.mv[S.leg][h]}}
+  function lie(c){if(c.t==='pow'){let f;do f=rp();while(f.m===c.m&&f.y===c.y);return {...c,m:f.m,y:f.y,lie:true}}let m;do m=1+Math.floor(Math.random()*8);while(m===c.m);return {...c,m,lie:true}}
+  const lab=c=>c.t==='pow'?`${HS[c.h].n} 실력 ${c.m} · ${TYN[c.y]}`:`${HS[c.h].n} 이번 +${c.m}`;
+  const learn=(id,c)=>{if(c.t==='pow')P(id).pk[c.h]={m:c.m,y:c.y};else P(id).know[c.h]=c.m};
   function deal(){
     S.cards={};for(const id of ids){S.cards[id]=[card(),card()];P(id).know={}}
     S.mine=S.cards.me.map(c=>({...c,src:'내 카드'}));
@@ -64,7 +67,7 @@ function mount(root,ctx){
     const know=pl.know,pk=pl.pk,w=HS.map(()=>0),T=160;
     for(let t=0;t<T;t++){
       const p=S.pos.slice(),last=[],gp=HS.map((_,h)=>pk[h]!==undefined?pk[h]:rp());
-      for(let l=S.leg;l<LEGS;l++)HS.forEach((_,h)=>{const m=l===S.leg&&know[h]!==undefined?know[h]:gp[h]+r3()+(l===S.leg&&bias&&bias.h===h?bias.d:0);p[h]+=m;if(l===LEGS-1)last[h]=m});
+      for(let l=S.leg;l<LEGS;l++)HS.forEach((_,h)=>{const m=l===S.leg&&know[h]!==undefined?know[h]:gp[h].m+BON[gp[h].y][l]+r3()+(l===S.leg&&bias&&bias.h===h?bias.d:0);p[h]+=m;if(l===LEGS-1)last[h]=m});
       let b=0;for(let h=1;h<HS.length;h++)if(p[h]>p[b]||(p[h]===p[b]&&last[h]>last[b]))b=h;w[b]++;
     }
     return w.map(x=>x/T);
@@ -129,7 +132,7 @@ function mount(root,ctx){
     const mx=Math.max(14,...S.pos);
     const myBet=HS.map((_,h)=>me.tix.filter(t=>t.h===h).reduce((a,t)=>a+t.a,0));
     $('track').innerHTML=HS.map((x,h)=>`<div class="ln"><b><i style="background:${x.c}"></i>${x.n}</b><div class="rail"><span class="hz" style="left:calc(${S.pos[h]/mx*100}% * .9);background:${x.c}">${h+1}</span></div><span class="d">${S.pos[h]}${myBet[h]?`<small>${myBet[h]}</small>`:''}</span></div>`).join('');
-    $('info').innerHTML=bet?[...S.mine,...S.memo.map(c=>({...c,src:c.src+' · 지난 구간'}))].map(c=>`<span class="chip"><span style="color:${HS[c.h].c}">${HS[c.h].n}</span> ${c.t==='pow'?'실력 '+c.m:'이번 +'+c.m}<small>${esc(c.src)}</small></span>`).join(''):`<span class="chip">${S.phase==='end'?`1등 ${HS[S.win].n}`:'말들이 달리는 중…'}</span>`;
+    $('info').innerHTML=bet?[...S.mine,...S.memo.map(c=>({...c,src:c.src+' · 지난 구간'}))].map(c=>`<span class="chip"><span style="color:${HS[c.h].c}">${HS[c.h].n}</span> ${c.t==='pow'?'실력 '+c.m+' · '+TYN[c.y]:'이번 +'+c.m}<small>${esc(c.src)}</small></span>`).join(''):`<span class="chip">${S.phase==='end'?`1등 ${HS[S.win].n}`:'말들이 달리는 중…'}</span>`;
     $('horses').innerHTML=HS.map((x,h)=>`<button class="opt" data-h="${h}" aria-pressed="${S.h===h}" ${bet?'':'disabled'}><b style="color:${x.c}">${x.n}</b><small>현재 ${S.pos[h]}칸${S.last?` · 베팅 ${S.last.tot[h]}`:''}</small></button>`).join('');
     S.amt=Math.max(0,Math.min(S.amt,me.coins));$('amtV').textContent=S.amt;
     $('amt').querySelectorAll('button').forEach(b=>b.disabled=!bet);
@@ -162,6 +165,6 @@ function mount(root,ctx){
 }
 GA.register({id:'horse',title:'사기 경마',sub:'정보를 사고팔고, 소문을 퍼뜨려 남을 속이는 베팅 레이스',desc:'말 5마리의 숨은 이동 정보를 모아 1등 말에 걸어요. 연합의 정보도, 남의 소문도 거짓일 수 있어요.',tags:['전원 참가','정보전','사기'],multi:true,field:true,
   art:`<svg viewBox="0 0 120 80"><rect x="8" y="14" width="104" height="10" rx="5" fill="#f2c14e" opacity=".3"/><rect x="8" y="34" width="104" height="10" rx="5" fill="#8fc2ff" opacity=".3"/><rect x="8" y="54" width="104" height="10" rx="5" fill="#ff7a8f" opacity=".3"/><circle cx="84" cy="19" r="8" fill="#f2c14e"/><circle cx="56" cy="39" r="8" fill="#8fc2ff"/><circle cx="96" cy="59" r="8" fill="#ff7a8f"/><path d="M110 8v66" stroke="#fff" stroke-width="3" stroke-dasharray="4 4"/></svg>`,
-  rules:['말 5마리가 4구간을 달려요. 말마다 숨은 실력이 있고, 구간마다 실력이나 이번 이동을 알려 주는 정보 카드 2장을 받아요.','구간마다 한 말에 코인을 걸어요. 1등 말에 건 코인만 배당(×5→×2)을 받아요.','연합은 정보를 나눠 주고, 코인으로 정보를 살 수도 있어요. 거짓 정보도 있어요.','가넷 1개로 소문을 퍼뜨려 남을 속일 수 있어요. 최종 코인 순위로 결정.'],
+  rules:['말 5마리가 4구간을 달려요. 말마다 숨은 실력과 주법(선행·추입·꾸준)이 있어서 초반 선두가 뒤집히기도 해요. 구간마다 정보 카드 2장을 받아요.','구간마다 한 말에 코인을 걸어요. 1등 말에 건 코인만 배당(×5→×2)을 받아요.','연합은 정보를 나눠 주고, 코인으로 정보를 살 수도 있어요. 거짓 정보도 있어요.','가넷 1개로 소문을 퍼뜨려 남을 속일 수 있어요. 최종 코인 순위로 결정.'],
   opts:[],mount});
 }
