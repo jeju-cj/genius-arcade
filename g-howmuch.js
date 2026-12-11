@@ -18,7 +18,7 @@ function mount(root,ctx){
       <li>모두 코인 ${COINS}개로 시작해요. 물건 ${N}개가 하나씩 경매에 나와요. 진짜 가치는 10~50 사이예요.</li>
       <li>물건마다 모두 몰래 감정 의견을 하나씩 받아요. 진짜 가치에서 최대 ±${NOISE}만큼 틀려요.</li>
       <li>연합은 자기 감정 의견을 알려 줘요(거짓일 수도 있어요). 가넷 1개로 정밀 감정(±2)을 받을 수 있어요.</li>
-      <li>모두 몰래 입찰해서 가장 많이 쓴 한 명이 그 금액을 내고 물건을 가져가요. 최고 입찰이 동률이면 유찰.</li>
+      <li>모두 몰래 입찰해서 <b>남과 겹치지 않은 입찰 중 가장 높은 사람</b>이 그 금액을 내고 물건을 가져가요. 최고액끼리 겹치면 그다음 단독 최고액이 가져가요.</li>
       <li>점수 = 남은 코인 + 산 물건들의 진짜 가치. 가치보다 비싸게 사면 손해예요. 1위가 승리.</li>
       <li>아케이드 규칙으로 재구성했어요.</li></ul></details>
     <section style="margin-top:14px"><h3 style="margin:0 0 8px;font-size:18px">기록</h3><ul class="log" id="log"></ul></section></div>`;
@@ -50,9 +50,9 @@ function mount(root,ctx){
     const L=S.lots[S.i],bids={me:Math.min(S.bid,P('me').coins)};
     for(const c of field){bids[c.id]=aiBid(c.id);if(S.yield&&allies.has(c.id)){if(betray(c.id)){S.bt.push(c.id)}else bids[c.id]=0}}
     for(const b of S.bt){GA.setTrust(b,K.trust(b)-.05);S.log.unshift(`배신! ${nm(b)}가 양보 약속을 어기고 ${bids[b]}코인을 걸었어요.`)}
-    const max=Math.max(...Object.values(bids)),top=Object.keys(bids).filter(k=>bids[k]===max);
-    let w=null;if(max>0&&top.length===1){w=top[0];P(w).coins-=max;P(w).val+=L.v;P(w).items.push(L)}
-    S.log.unshift(`<b>${S.i+1}. ${L.n} (진짜 ${L.v})</b> ${w?`${nm(w)} ${max}코인 낙찰 (${L.v-max>=0?'+':''}${L.v-max})`:'유찰'} · 내 입찰 ${bids.me}`);
+    const R=GA.sealed(bids),w=R.winner,max=R.price;
+    if(w){P(w).coins-=max;P(w).val+=L.v;P(w).items.push(L)}
+    S.log.unshift(`<b>${S.i+1}. ${L.n} (진짜 ${L.v})</b> ${R.clash.length?`${R.clash.join('·')}코인 겹침 → `:''}${w?`${nm(w)} ${max}코인 낙찰 (${L.v-max>=0?'+':''}${L.v-max})`:'유찰'} · 내 입찰 ${bids.me}`);
     S.last={bids,w,max,v:L.v};S.phase='show';render();
     later(()=>{S.i++;if(S.i>=N){S.phase='end';render();K.finish(K.rankBy(score,id=>P(id).coins),`${score('me')}점`,id=>`${score(id)}점`)}else{deal();S.phase='bid';render()}},2600);
   }
@@ -85,6 +85,6 @@ function mount(root,ctx){
 }
 GA.register({id:'howmuch',title:'하우머치',sub:'감정 의견을 모아 진짜 가치를 추리하는 경매',desc:'모두가 조금씩 틀린 감정 의견을 받아요. 연합의 의견을 모아 진짜 가치보다 싸게 사는 사람이 이겨요.',tags:['전원 참가','경매','추리'],multi:true,field:true,
   art:`<svg viewBox="0 0 120 80"><path d="M40 62h40l-6-30H46z" fill="#5b9bff"/><ellipse cx="60" cy="32" rx="16" ry="5" fill="#8fc2ff"/><text x="92" y="34" font-size="22" font-weight="800" fill="#f2c14e">?</text><text x="18" y="56" font-size="16" font-weight="800" fill="#f2c14e">₩</text></svg>`,
-  rules:['물건마다 진짜 가치(10~50)에서 조금씩 틀린 감정 의견을 받아요.','연합이 의견을 나눠 주고(거짓 가능), 가넷으로 정밀 감정을 받을 수 있어요.','모두 몰래 입찰해서 최고가 한 명이 사요. 동률이면 유찰.','점수 = 남은 코인 + 산 물건의 진짜 가치. 1위가 승리.'],
+  rules:['물건마다 진짜 가치(10~50)에서 조금씩 틀린 감정 의견을 받아요.','연합이 의견을 나눠 주고(거짓 가능), 가넷으로 정밀 감정을 받을 수 있어요.','모두 몰래 입찰해서 남과 겹치지 않은 최고액이 사요.','점수 = 남은 코인 + 산 물건의 진짜 가치. 1위가 승리.'],
   opts:[{k:'lots',l:'물건 수',v:[[6,'6개'],[8,'8개'],[10,'10개']],d:8}],mount});
 }

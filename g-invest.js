@@ -1,7 +1,7 @@
 /* 투자와 기부 (전원 참가, 아케이드 규칙) */
 {
 const GA=window.GA,esc=GA.esc;
-const INC=10,BON=8;
+const INC=10;
 function mount(root,ctx){
   const K=GA.mmKit(ctx),{field,ids,chOf,nm,allies,betray,later,$}=K;
   const R=ctx.set.rounds||5,n=ids.length,TH=Math.round(INC*n*.4);
@@ -21,25 +21,28 @@ function mount(root,ctx){
     <details class="rules"><summary>게임 규칙</summary><ul>
       <li>${R}라운드 동안 매번 모두 ${INC}코인을 받아요. 그중 얼마를 공동 기금에 낼지 몰래 정해요(0~${INC}).</li>
       <li>기금 합계가 ${TH}코인 이상이면 2배로 불어나서 모두에게 똑같이 나눠요(버림). 기준에 못 미치면 기금은 사라져요.</li>
-      <li>그 라운드에 가장 많이 낸 사람(들)은 기부왕으로 ${BON}코인을 나눠 받고, 가장 적게 낸 사람(들)은 먹튀로 ${BON}코인씩 잃어요. 모두 같으면 아무 일도 없어요.</li>
-      <li>개인 기부액은 비밀이에요. 라운드마다 기금 합계와 기부왕·먹튀 인원만 공개돼요.</li>
+      <li><b>먹튀 몰수</b>: 그 라운드에 가장 적게 낸 사람(들)은 이번에 챙긴 코인(${INC} − 기부액)을 모두 빼앗겨요. 빼앗긴 코인은 가장 많이 낸 기부왕(들)이 나눠 가져요(버림). 모두 같으면 아무 일도 없어요.</li>
+      <li>그래서 꼴찌만 피하면 챙긴 만큼 이득이고, 기부왕이 되면 몰수된 코인을 받아요. 너무 아끼면 꼴찌가 돼서 다 잃어요.</li>
+      <li>개인 기부액은 비밀이에요. 라운드마다 기금 합계, 가장 많이 낸 금액과 가장 적게 낸 금액, 기부왕·먹튀 인원만 공개돼요.</li>
       <li>연합과 기부 약속을 할 수 있지만 몰래 어길 수 있어요. 가넷 1개로 한 명의 기부 내역을 볼 수 있어요.</li>
       <li>최종 코인 1위가 승리. 아케이드 규칙으로 재구성했어요.</li></ul></details>
     <section style="margin-top:14px"><h3 style="margin:0 0 8px;font-size:18px">기록</h3><ul class="log" id="log"></ul></section></div>`;
   let S,AP=null;
   const P=id=>S.pl[id];
   function init(){S={r:0,pl:{},amt:5,pledge:null,phase:'pick',hist:[],peekOpen:false,peeked:{},log:[]};for(const id of ids)S.pl[id]={coins:0,d:[]};render()}
+  /* 꼴찌(몰수)만 피하면서 덜 내기 vs 기부왕 노리기 */
   function aiDon(c){
-    const last=S.hist[S.hist.length-1],avg=last?last.fund/n:5;
-    let d;
+    const last=S.hist[S.hist.length-1],mn=last?last.mn:3,mx=last?last.mx:8,me=P(c.id),wasLow=last&&me.low===S.r-1;
+    const r=Math.random();let d;
     switch(c.per){
-      case '의리':d=7+Math.floor(Math.random()*4);break;
-      case '겁쟁이':d=Math.round(avg+1+Math.random()*2);break;
-      case '계산':d=c.lv==='p'?(Math.random()<.3?10:Math.round(avg+.5)):Math.round(avg+Math.random()*2-1);break;
-      case '기회':d=Math.random()<.25?10:Math.floor(Math.random()*4);break;
-      default:d=Math.floor(Math.random()*11);
+      case '의리':d=7+Math.floor(r*4);break;
+      case '겁쟁이':d=mn+2+Math.floor(r*3);break;
+      case '계산':d=c.lv==='p'?(r<.35?mx+(mx<INC?1:0):mn+1+Math.floor(r*3)):mn+1+Math.floor(r*2);break;
+      case '기회':d=r<.3?Math.min(INC,mx+1):r<.45?Math.floor(r*4):mn+1+Math.floor(Math.random()*3);break;
+      default:d=mn-1+Math.floor(r*6);
     }
-    if(last&&!last.ok&&c.per!=='의리')d=Math.max(0,d-2);
+    if(c.lv==='b')d+=Math.round((Math.random()-.5)*4);
+    if(wasLow)d+=3;
     return Math.max(0,Math.min(INC,d));
   }
   function go(){
@@ -49,12 +52,14 @@ function mount(root,ctx){
     const fund=ids.reduce((a,id)=>a+don[id],0),ok=fund>=TH,share=ok?Math.floor(fund*2/n):0;
     const mx=Math.max(...Object.values(don)),mn=Math.min(...Object.values(don));
     const tops=ids.filter(id=>don[id]===mx),lows=ids.filter(id=>don[id]===mn);
-    for(const id of ids){const p=P(id);p.coins+=INC-don[id]+share;p.d.push(don[id])}
-    if(mx!==mn){const b=Math.floor(BON/tops.length);tops.forEach(id=>P(id).coins+=b);lows.forEach(id=>P(id).coins-=BON)}
+    let pool=0;
+    for(const id of ids){const p=P(id),kept=INC-don[id];p.d.push(don[id]);
+      if(mx!==mn&&lows.includes(id)){pool+=kept;p.low=S.r;p.coins+=share}else p.coins+=kept+share}
+    const prize=mx!==mn?Math.floor(pool/tops.length):0;if(prize)tops.forEach(id=>P(id).coins+=prize);
     for(const b of bt){GA.setTrust(b,K.trust(b)-.05)}
-    const h={fund,ok,share,tops:mx!==mn?tops.length:0,lows:mx!==mn?lows.length:0,myTop:mx!==mn&&tops.includes('me'),myLow:mx!==mn&&lows.includes('me'),bt:bt.length};
+    const h={fund,ok,share,mx,mn,pool,prize,tops:mx!==mn?tops.length:0,lows:mx!==mn?lows.length:0,myTop:mx!==mn&&tops.includes('me'),myLow:mx!==mn&&lows.includes('me'),bt:bt.length};
     S.hist.push(h);
-    S.log.unshift(`<b>${S.r+1}R</b> 기금 ${fund} ${ok?`→ 성공, 1인 ${share}코인`:'→ 기준 미달, 사라짐'}${h.tops?` · 기부왕 ${h.tops}명 · 먹튀 ${h.lows}명`:''}${h.myTop?' · 내가 기부왕!':''}${h.myLow?' · 내가 먹튀…':''}`);
+    S.log.unshift(`<b>${S.r+1}R</b> 기금 ${fund} ${ok?`→ 성공, 1인 ${share}코인`:'→ 기준 미달, 사라짐'}${h.tops?` · 최고 ${mx} / 최저 ${mn} · 기부왕 ${h.tops}명(+${prize}) · 먹튀 ${h.lows}명 몰수`:' · 모두 같은 금액'}${h.myTop?' · 내가 기부왕!':''}${h.myLow?' · 내가 먹튀, 챙긴 코인 몰수…':''}`);
     if(bt.length)S.log.unshift(`<b>${S.r+1}R</b> 연합 중 누군가 약속보다 적게 낸 것 같아요… (기금 합계로 추정)`);
     S.phase='show';render();
     later(()=>{S.r++;S.pledge=null;S.rep=false;if(S.r>=R){S.phase='end';render();K.finish(K.rankBy(id=>P(id).coins),`${P('me').coins}코인`,id=>`${P(id).coins}코인`)}else{S.phase='pick';render()}},2400);
@@ -70,8 +75,8 @@ function mount(root,ctx){
     $('peeks').innerHTML=Object.keys(S.peeked).map(id=>`<span class="chip">${nm(id)}<small>${P(id).d.join(' · ')||'-'}</small></span>`).join('');
     $('go').disabled=!pk;$('go').textContent=pk?`${S.amt}코인 기부하고 ${INC-S.amt}코인 챙기기`:S.phase==='show'?'다음 라운드 준비 중…':'게임 끝';
     const h=S.hist[S.hist.length-1];
-    $('result').textContent=S.phase==='pick'?'':h?`기금 ${h.fund} ${h.ok?`성공 · 1인 ${h.share}코인`:'미달'}${h.myTop?' · 기부왕 보너스!':''}${h.myLow?` · 먹튀 벌금 −${BON}`:''}`:'';
-    $('hist').innerHTML=`<tbody>${S.hist.map((x,i)=>`<tr class="${x.ok?'':'bad'}"><td>${i+1}R</td><td class="r">기금 ${x.fund}</td><td class="r">${x.ok?`+${x.share}`:'실패'}</td><td class="r">내 기부 ${me.d[i]}</td><td class="r">${x.tops?`왕 ${x.tops} · 먹튀 ${x.lows}`:'-'}</td></tr>`).join('')||'<tr><td>아직 기록이 없어요.</td></tr>'}</tbody>`;
+    $('result').textContent=S.phase==='pick'?'':h?`기금 ${h.fund} ${h.ok?`성공 · 1인 ${h.share}코인`:'미달'}${h.myTop?` · 기부왕! +${h.prize}`:''}${h.myLow?` · 먹튀 몰수 −${INC-P('me').d[P('me').d.length-1]}`:''}`:'';
+    $('hist').innerHTML=`<tbody>${S.hist.map((x,i)=>`<tr class="${x.ok?'':'bad'}"><td>${i+1}R</td><td class="r">기금 ${x.fund}</td><td class="r">${x.ok?`+${x.share}`:'실패'}</td><td class="r">내 기부 ${me.d[i]}</td><td class="r">${x.tops?`최고 ${x.mx} · 최저 ${x.mn}`:'모두 같음'}</td></tr>`).join('')||'<tr><td>아직 기록이 없어요.</td></tr>'}</tbody>`;
     $('lead').innerHTML=K.table(rank.map((id,i)=>({id,n:i+1,cells:[S.phase==='end'?`총 기부 ${P(id).d.reduce((a,b)=>a+b,0)}`:'',`${P(id).coins}코인`]})));
     $('log').innerHTML=S.log.map(l=>`<li>${l}</li>`).join('')||'<li>첫 라운드예요.</li>';
   }
@@ -88,8 +93,8 @@ function mount(root,ctx){
   init();
   return K.stop;
 }
-GA.register({id:'invest',title:'투자와 기부',sub:'함께 낼까, 혼자 챙길까. 공동 기금 딜레마',desc:'모두 기부하면 다 같이 이득이지만, 몰래 안 내면 혼자 앞서요. 기부왕 보너스와 먹튀 벌금이 균형을 흔들어요.',tags:['전원 참가','딜레마','배신'],multi:true,field:true,
+GA.register({id:'invest',title:'투자와 기부',sub:'함께 낼까, 혼자 챙길까. 공동 기금 딜레마',desc:'적게 내고 많이 챙기고 싶지만, 꼴찌로 적게 내면 챙긴 코인을 몰수당해요. 꼴찌만 피할지, 기부왕을 노릴지의 눈치 싸움.',tags:['전원 참가','딜레마','배신'],multi:true,field:true,
   art:`<svg viewBox="0 0 120 80"><rect x="40" y="30" width="40" height="36" rx="6" fill="#f2c14e"/><rect x="52" y="24" width="16" height="6" rx="2" fill="#081020"/><circle cx="24" cy="30" r="9" fill="#e0a92e"/><circle cx="96" cy="30" r="9" fill="#e0a92e"/><path d="M33 32l10 4M87 32l-10 4" stroke="#fff" stroke-width="3"/></svg>`,
-  rules:['매 라운드 모두 10코인을 받아 일부를 공동 기금에 몰래 기부해요.','기금이 기준 이상이면 2배로 불어나 모두에게 똑같이 나눠요. 미달이면 사라져요.','가장 많이 낸 사람은 보너스, 가장 적게 낸 사람은 벌금.','연합 기부 약속(배신 가능)과 가넷 내역 엿보기가 있어요. 최종 코인 1위가 승리.'],
+  rules:['매 라운드 모두 10코인을 받아 일부를 공동 기금에 몰래 기부해요.','기금이 기준 이상이면 2배로 불어나 모두에게 똑같이 나눠요. 미달이면 사라져요.','가장 적게 낸 사람은 챙긴 코인을 몰수당하고, 그 코인은 가장 많이 낸 사람이 가져가요.','연합 기부 약속(배신 가능)과 가넷 내역 엿보기가 있어요. 최종 코인 1위가 승리.'],
   opts:[{k:'rounds',l:'라운드',v:[[4,'4라운드'],[5,'5라운드'],[6,'6라운드']],d:5}],mount});
 }

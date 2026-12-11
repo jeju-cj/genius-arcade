@@ -77,7 +77,7 @@ const MAIN=['stock','openpass','gyeol','auction','horse','minus','formula','fish
 const MAINT={stock:'폭풍의 주식시장',openpass:'오픈, 패스 (전원)',gyeol:'결! 합! (전원)',auction:'블라인드 경매',horse:'사기 경마',minus:'마이너스 경매',formula:'수식 경매',fish:'생선가게',traitor:'충신과 역적',invest:'투자와 기부',howmuch:'하우머치'};
 const MAINREW=(i,n)=>i===0?5:i===1?3:i===2?2:i<n/2?1:0;
 const SETS={poker:{chips:20,rounds:5,mode:'item',deck:'10x2'},holdem:{chips:15,rounds:5,mode:'item'},bw:{},jang:{},gyeol:{rounds:3},quattro:{},openpass:{},stock:{turns:5},auction:{lots:8}};
-const MSETS={stock:{turns:5},openpass:{},gyeol:{rounds:2},auction:{lots:8},horse:{},minus:{},formula:{lots:12},fish:{rounds:5},traitor:{},invest:{rounds:5},howmuch:{lots:8}};
+const MSETS={stock:{turns:5},openpass:{},gyeol:{rounds:2},auction:{},horse:{},minus:{},formula:{},fish:{rounds:5},traitor:{},invest:{rounds:5},howmuch:{lots:8}};
 const STR={b:1,a:1.6,p:2.4,me:1.6};
 const BASE={'의리':.85,'겁쟁이':.7,'계산':.6,'기회':.55,'변덕':.5};
 const BETRAY={'의리':.04,'겁쟁이':.15,'계산':.1,'기회':.3,'변덕':.25};

@@ -31,6 +31,14 @@ const css=`
 .mm .say{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(150,175,220,.06);font-size:14px}
 `;
 const T0={'의리':.6,'겁쟁이':.5,'계산':.5,'기회':.45,'변덕':.5};
+/* 봉인 입찰: 가장 높은 '단독' 입찰자가 낙찰. 최고액이 겹치면 그다음 단독 최고액으로. 단독 입찰이 없으면 유찰 */
+GA.sealed=bids=>{
+  const cnt={};for(const v of Object.values(bids))if(v>0)cnt[v]=(cnt[v]||0)+1;
+  const vals=Object.keys(cnt).map(Number).sort((a,b)=>b-a),max=vals[0]||0;
+  const win=vals.find(v=>cnt[v]===1);
+  const winner=win?Object.keys(bids).find(k=>bids[k]===win):null;
+  return {winner,price:win||0,max,clash:vals.filter(v=>v>(win||0)&&cnt[v]>1)};
+};
 GA.MMB={'의리':.04,'겁쟁이':.12,'계산':.1,'기회':.3,'변덕':.25};
 GA.mmKit=(ctx)=>{
   if(!document.getElementById('css-mm')){const st=document.createElement('style');st.id='css-mm';st.textContent=css;document.head.appendChild(st)}
