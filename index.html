@@ -543,12 +543,21 @@ function start(){
       if(!fieldMode){const v=me.vs[opp.id]||(me.vs[opp.id]={w:0,l:0,d:0});v[res==='win'?'w':res==='lose'?'l':'d']++}
       me.fame+=fame;me.hist.unshift({t:stamp(),game:cur.title,opp:opp.name,res,fame});me.hist=me.hist.slice(0,40);
       persist();chip();
-      $('ovT').textContent=res==='win'?'승리':res==='lose'?'패배':'무승부';$('ovT').className=res;
-      $('ovP').textContent=(msg||'')+(fame?` · 명성 +${fame}`:'');$('over').hidden=false;$('ovAgain').focus()}};
+      let line=msg||'';
+      if(fieldMode&&extra&&extra.ranking)line=GA.rankOver(extra,msg,false);
+      else{$('ovT').textContent=res==='win'?'승리':res==='lose'?'패배':'무승부';$('ovT').className=res}
+      $('ovP').textContent=line+(fame?` · 명성 +${fame}`:'');$('over').hidden=false;$('ovAgain').focus()}};
   show('stage');
   stop=cur.mount($('stage'),ctx)||null;
 }
 GA.hub=()=>hub();
+/* 전원 참가 게임 결과: 승패 대신 순위, 1위와 꼴찌만 따로 표시 */
+GA.rankOver=(extra,msg,gp)=>{
+  const r=extra.ranking,n=r.length,pos=r.indexOf('me')+1;
+  $('ovT').textContent=`${pos}위 / ${n}명`;$('ovT').className=pos===1?'win':pos===n?'lose':'draw';
+  const tag=pos===1?(gp?'1위 · 생명의 징표 2개':'1위!'):pos===n?(gp?'꼴찌 · 탈락 후보 (생명의 징표가 있으면 면제)':'꼴찌'):'';
+  return (tag?tag+' · ':'')+String(msg||'').replace(/ · \d+명 중 \d+위/,'');
+};
 GA.runGame=({game,opp:o,sets:st,gar:g0,label,onEnd,field,allies,npcAllies})=>{
   if(stop){stop();stop=null}
   cur=GA.games[game];opp=o;$('over').hidden=true;$('stage').innerHTML='';$('gTitle').textContent=cur.title+' · 그랑프리';
@@ -559,8 +568,10 @@ GA.runGame=({game,opp:o,sets:st,gar:g0,label,onEnd,field,allies,npcAllies})=>{
     end(res,msg,extra){
       const s1=me.stats[cur.id]||(me.stats[cur.id]={w:0,l:0,d:0});s1[res==='win'?'w':res==='lose'?'l':'d']++;
       if(!field){const v=me.vs[o.id]||(me.vs[o.id]={w:0,l:0,d:0});v[res==='win'?'w':res==='lose'?'l':'d']++}
-      $('ovT').textContent=res==='win'?'승리':res==='lose'?'패배':'무승부';$('ovT').className=res;
-      $('ovP').textContent=(msg||'')+` · 남은 가넷 ${gar}`;$('ovAgain').hidden=true;$('ovHub').textContent=label||'계속';
+      let line=msg||'';
+      if(extra&&extra.ranking)line=GA.rankOver(extra,msg,true);
+      else{$('ovT').textContent=res==='win'?'승리':res==='lose'?'패배':'무승부';$('ovT').className=res}
+      $('ovP').textContent=line+` · 남은 가넷 ${gar}`;$('ovAgain').hidden=true;$('ovHub').textContent=label||'계속';
       gpEnd=()=>{gpEnd=null;$('ovAgain').hidden=false;$('ovHub').textContent='아케이드로';$('over').hidden=true;if(stop){stop();stop=null}onEnd(res,gar,extra)};
       $('over').hidden=false;$('ovHub').focus()}};
   show('stage');stop=cur.mount($('stage'),ctx)||null;
