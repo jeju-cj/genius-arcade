@@ -600,7 +600,9 @@ GA.askErr1=e=>{const c=(e&&e.code)||'error';
   if(c==='bad')return '대답 형식이 깨져서 읽지 못했어요. 다시 한 번 말을 걸어 주세요. (코드: bad)';
   return err1(e).replace(/Claude/g,'AI')};
 }
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}
 </script>
 </body>
 </html>

@@ -348,7 +348,7 @@ const S=[
 GA.guide=(anchor)=>{
   if(!document.getElementById('css-guide')){const st=document.createElement('style');st.id='css-guide';st.textContent=css;document.head.appendChild(st)}
   const el=GA.$('guide');
-  el.innerHTML=`<div class="guide"><h2>가이드</h2><p class="sub">게임 규칙, 커리어, 명성, 그랑프리를 한곳에 모았어요.</p>
+  el.innerHTML=`<div class="guide"><h2>가이드</h2><p class="sub">게임 규칙, 커리어, 명성, 그랑프리를 한곳에 모았어요. · 앱 버전 9ed575d669</p>
     <div class="nav" id="gNav">${S.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join('')}</div>
     ${S.map(([k,t,h])=>`<section id="g-${k}"><h3>${t}</h3>${h}${GA.games[k]?`<button class="act go play" data-play="${k}">${t} 하러 가기</button>`:k==='gp'?'<button class="act go play" data-gp="1">그랑프리 하러 가기</button>':''}</section>`).join('')}
     <button class="act" id="gBack" style="width:100%;margin-top:16px">돌아가기</button></div>`;
