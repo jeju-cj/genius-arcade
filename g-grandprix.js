@@ -170,8 +170,10 @@ function restView(){
         <button class="act" id="gpTalk" style="width:100%;margin-top:8px" ${ui.busy?'disabled':''}>말 걸기</button></details>
       <p class="reply" id="gpReply" aria-live="polite"></p></div>`:''}
     <h3 style="margin:18px 0 0;font-size:18px">가넷 은행</h3>
-    <p class="note" style="margin:4px 0 0">맡기면 다음 쉬는 시간에 이자를 붙여 돌려받아요(2개당 +1, 최대 +3). 맡긴 가넷은 이번 라운드 경기에서 쓸 수 없고, 데스매치에서 지면 이긴 사람이 가져가요.</p>
-    ${m.bank?`<p class="note" style="margin:6px 0 0;color:var(--gold2)">맡긴 가넷 ${m.bank.amt}개 · 다음 쉬는 시간에 ${m.bank.amt+m.bank.int}개로 돌려받아요.</p>`:`<div class="chooser" id="bank">${[1,2,4,6].map(n=>`<button data-n="${n}" ${m.gar<n?'disabled':''}>${n}개 맡기기 (+${bankInt(n)})</button>`).join('')}</div>`}
+    <p class="note" style="margin:4px 0 0">맡기면 다음 쉬는 시간에 이자를 붙여 돌려받아요(3개당 +1, 최소 +1). 맡긴 가넷은 이번 라운드 경기에서 쓸 수 없고, 데스매치에서 지면 이긴 사람이 가져가요.</p>
+    ${m.bank?`<p class="note" style="margin:6px 0 0;color:var(--gold2)">맡긴 가넷 ${m.bank.amt}개 · 다음 쉬는 시간에 ${m.bank.amt+m.bank.int}개로 돌려받아요.</p>`:m.gar<1?'<p class="note" style="margin:6px 0 0">맡길 가넷이 없어요.</p>':`<div id="bank" style="margin-top:8px">
+      <input type="range" id="bankR" min="1" max="${m.gar}" step="1" value="${Math.min(m.gar,Math.max(1,ui.bankN||Math.ceil(m.gar/2)))}" aria-label="맡길 가넷 수" style="width:100%;accent-color:var(--gold)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span id="bankV" style="font-weight:700;font-size:14px;flex:1;min-width:0"></span><button class="act go" id="bankGo" style="min-height:44px;padding:0 16px;white-space:nowrap;flex-shrink:0;width:auto">맡기기</button></div></div>`}
     <h3 style="margin:18px 0 0;font-size:18px">권한 구매 (가넷 ${TICKET}개)</h3>
     <div class="shop">
       <button id="bMain" ${G.buy.main||m.gar<TICKET?'disabled':''}><b>메인매치 선택권</b><small>${G.buy.main?`선택: ${MAINT[G.buy.main]}`:'이번 라운드 메인매치를 직접 골라요'}</small></button>
@@ -181,7 +183,7 @@ function restView(){
     ${ui.pick==='dm'?`<div class="chooser" id="cD">${DMG.map(k=>`<button data-k="${k}">${GA.games[k].title}</button>`).join('')}</div>`:''}
     <button class="act go" id="restEnd" style="width:100%;margin-top:16px">쉬는 시간 끝내기</button></div>`;
 }
-const bankInt=n=>Math.min(3,Math.max(1,Math.floor(n/2)));
+const bankInt=n=>Math.max(1,Math.floor(n/3));
 function deposit(n){const m=P('me');if(m.bank||m.gar<n)return;m.gar-=n;m.bank={amt:n,int:bankInt(n)};news(`가넷 ${n}개를 은행에 맡겼어요.`);save();rerest()}
 function act(a){
   const id=ui.sel,p=P(id),c=ch(id),m=P('me');let say='';
@@ -500,7 +502,7 @@ function bind(){
   const cS=$('cS');if(cS)cS.onclick=e=>{const b=e.target.closest('button');if(b)myGift(b.dataset.id,true)};
   const cO=$('cO');if(cO)cO.onclick=e=>{const b=e.target.closest('button');if(b)answerOffer(b.dataset.b==='1')};
   const cB=$('cB');if(cB)cB.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)placeBet(b.dataset.on,+b.dataset.n)};
-  const bk=$('bank');if(bk)bk.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)deposit(+b.dataset.n)};
+  const bkR=$('bankR');if(bkR){const upd=()=>{const n=+bkR.value;ui.bankN=n;$('bankV').textContent=`${n}개 맡기기 → 다음 쉬는 시간에 ${n+bankInt(n)}개 (이자 +${bankInt(n)}) · 남는 가넷 ${P('me').gar-n}개`};bkR.oninput=upd;upd();$('bankGo').onclick=()=>deposit(+bkR.value)}
   const cG=$('cG');if(cG)cG.onclick=e=>{const b=e.target.closest('button');if(b)myGift(b.dataset.id)};
   const cP=$('cP');if(cP)cP.onclick=e=>{const b=e.target.closest('button');if(b)myPick(b.dataset.id)};
   on('toDm',()=>{G.phase='dm';save();draw()});on('spinD',spinDm);on('playD',playDm);on('next',nextRound);
