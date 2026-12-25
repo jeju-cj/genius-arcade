@@ -119,7 +119,7 @@ const S=[
 <tr><td><b>무효화</b></td><td>들고만 있으면 돼요. 상대가 아이템을 쓰는 순간 막을지 물어봐요.</td></tr></tbody></table>
 <h4>가넷 사이드 베팅</h4><p>아이템전에서 라운드마다 내 차례에 가넷 1개를 걸 수 있어요. 그 라운드를 이기면 2개로 돌려받고, 지거나 다이하면 잃어요. 비기면 그대로 돌려받아요. 상대가 가넷을 걸면 자신 있다는 신호일 수도 있어요.</p>
 <p class="tip">프로는 내가 가장 높은 카드를 들고 있으면 크게 올려서 다이를 유도해요. 벌칙을 노리는 거예요.</p>
-<h4>친구와 대결</h4><ul><li>아케이드 첫 화면의 <b>친구와 대결</b>에서 방을 만들면 다섯 글자 코드가 나와요. 친구는 같은 곳의 <b>코드로 들어가기</b>에 코드를 넣거나, 보내 준 링크를 열면 돼요.</li><li>카드 배분과 판정은 방을 만든 휴대폰이 맡고, 친구 휴대폰에는 친구 카드가 끝까지 보내지지 않아요.</li><li>아이템 없는 일반전 규칙이에요. 연결이 잠깐 끊겨도 앱을 다시 열고 <b>하던 대결 이어 하기</b>를 누르면 이어서 할 수 있어요(30분 안).</li><li>두 사람 모두 인터넷이 필요하고, 친구와 대결은 커리어 전적과 명성에 넣지 않아요.</li></ul>`],
+<h4>친구와 대결</h4><ul><li>인디언 포커 · 흑과 백 · 십이장기 · 결! 합! · 콰트로를 친구와 각자 휴대폰에서 겨룰 수 있어요. 아케이드 첫 화면의 <b>친구와 대결</b>에서 방을 만들면 다섯 글자 코드가 나와요. 친구는 같은 곳의 <b>코드로 들어가기</b>에 코드를 넣거나, 보내 준 링크를 열면 돼요.</li><li>카드 배분과 판정은 방을 만든 휴대폰이 맡고, 친구 휴대폰에는 친구 카드가 공개 전까지 보내지지 않아요.</li><li>가넷과 아이템 없는 기본 규칙이에요. 콰트로의 교환 상대는 캐릭터 11명이고, AI 대화 설득은 없어요. 연결이 잠깐 끊겨도 앱을 다시 열고 <b>하던 대결 이어 하기</b>를 누르면 이어서 할 수 있어요(30분 안).</li><li>두 사람 모두 인터넷이 필요하고, 친구와 대결은 커리어 전적과 명성에 넣지 않아요.</li></ul>`],
 ['holdem','인디언 홀덤',`
 <p class="lead">인디언 포커에 공유 카드 2장과 족보를 더한 게임이에요. 진행과 베팅은 인디언 포커와 같아요.</p>
 <ul><li>1~10 카드 네 장씩, 모두 40장이에요. 라운드마다 바닥에 공유 카드 2장이 깔리고, 각자 한 장을 이마에 붙여요.</li>
@@ -349,7 +349,7 @@ const S=[
 GA.guide=(anchor)=>{
   if(!document.getElementById('css-guide')){const st=document.createElement('style');st.id='css-guide';st.textContent=css;document.head.appendChild(st)}
   const el=GA.$('guide');
-  el.innerHTML=`<div class="guide"><h2>가이드</h2><p class="sub">게임 규칙, 커리어, 명성, 그랑프리를 한곳에 모았어요. · 앱 버전 8691af2983</p>
+  el.innerHTML=`<div class="guide"><h2>가이드</h2><p class="sub">게임 규칙, 커리어, 명성, 그랑프리를 한곳에 모았어요. · 앱 버전 07083d7618</p>
     <div class="nav" id="gNav">${S.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join('')}</div>
     ${S.map(([k,t,h])=>`<section id="g-${k}"><h3>${t}</h3>${h}${GA.games[k]?`<button class="act go play" data-play="${k}">${t} 하러 가기</button>`:k==='gp'?'<button class="act go play" data-gp="1">그랑프리 하러 가기</button>':''}</section>`).join('')}
     <button class="act" id="gBack" style="width:100%;margin-top:16px">돌아가기</button></div>`;

@@ -507,7 +507,7 @@ function hub(){
   const SEC=[['dm','데스매치용 · 1:1','그랑프리에서 탈락을 걸고 1:1로 붙는 게임이에요.'],['both','겸용 · 1:1과 전원','1:1로도, 12명 전원으로도 할 수 있어 메인매치와 데스매치에 모두 나와요.'],['main','메인매치용 · 전원 참가','남은 사람 모두가 함께하는 게임이에요. 연합과 배신이 승부를 갈라요.']];
   $('games').innerHTML='<div class="gsec"><b>그랑프리</b><small>메인매치와 데스매치를 이어 가는 12인 서바이벌이에요.</small></div>'+`<button class="gc gp" id="gpCard"><span class="soon">${me.gp&&me.gp.phase!=='done'?'진행 중 · 이어하기':me.gpBest?'최고 '+esc(me.gpBest):'NEW'}</span><b>그랑프리</b><small>12명 서바이벌. 매 라운드 전원 메인매치 → 꼴찌는 상대를 지목해 1:1 데스매치 → 지면 탈락. 4강부터 3판 2선승. 쉬는 시간에는 연합·협상·배신.</small></button>`+SEC.map(([kd,t,d])=>`<div class="gsec"><b>${t}</b><small>${d}</small></div>`+GA.order.filter(k=>KIND(k)===kd).map(card).join('')).join('');
   $('gpCard').onclick=()=>GA.gp.open();
-  $('games').insertAdjacentHTML('afterbegin','<div class="gsec"><b>친구와 대결</b><small>방 코드 하나로 친구와 각자 휴대폰에서 겨뤄요.</small></div><button class="gc gp" id="olCard"><span class="soon">NEW</span><b>친구와 대결</b><small>지금은 인디언 포커부터 열려 있어요. 방을 만들어 코드를 보내거나, 친구가 보낸 코드로 들어가요. 내 카드는 안 보이고 친구 카드만 보여요.</small></button>');
+  $('games').insertAdjacentHTML('afterbegin','<div class="gsec"><b>친구와 대결</b><small>방 코드 하나로 친구와 각자 휴대폰에서 겨뤄요.</small></div><button class="gc gp" id="olCard"><span class="soon">NEW</span><b>친구와 대결</b><small>인디언 포커 · 흑과 백 · 십이장기 · 결! 합! · 콰트로. 방을 만들어 코드를 보내거나, 친구가 보낸 코드로 들어가요.</small></button>');
   $('olCard').onclick=()=>GA.online.open();
   show('hub');
   if(GA.online&&GA.online.pendingCode){const c=GA.online.pendingCode;GA.online.pendingCode=null;GA.online.open({code:c})}

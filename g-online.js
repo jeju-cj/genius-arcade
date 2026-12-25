@@ -25,7 +25,7 @@ const cssOnce=(id,t)=>{if(t&&!document.getElementById(id)){const st=document.cre
 
 const GAMES={};
 /* 친구와 대결 목록에 보이는 게임 (시험을 마친 게임부터 차례로 열어요) */
-const LIVE=['poker'];
+const LIVE=window.GA_OL_LIVE||['poker','bw','jang','gyeol','quattro'];
 
 /* ───────── 인디언 포커 ───────── */
 {
