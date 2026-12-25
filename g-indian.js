@@ -67,6 +67,7 @@ const css=`
 .ip .wallet{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-weight:700}.ip .wallet span{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:600px){.ip .cd{left:44%;transform:scale(.88)}}
 `;
+GA.ipCss=css;
 const IT={
   chip:{n:'코인 +5',d:'코인 5개를 더 받아요'},
   plus:{n:'숫자 +2',d:'이번 라운드 내 카드 +2'},
@@ -380,7 +381,7 @@ function mount(root,ctx,V){
     for(let i=0;i<Math.min(t,14);i++){const k=Math.min(size,left);left-=k;h+=`<span class="tower">${'<i></i>'.repeat(k)}</span>`}
     if(left>0)h+=`<span class="more">+${left}</span>`;el.innerHTML=h;
   }
-  function setCard(id,n){$(id+'Cn').textContent=n;$(id+'Ci').textContent=n;$(id+'Ci2').textContent=n;$(id+'F').classList.toggle('hi',n===TOP)}
+  function setCard(id,n){const t=n?String(n):'';$(id+'Cn').textContent=t;$(id+'Ci').textContent=t;$(id+'Ci2').textContent=t;$(id+'F').classList.toggle('hi',n===TOP)}
   function render(){
     const drawing=S.phase==='draw';
     $('aChips').textContent=S.as;$('pChips').textContent=S.ps;$('aBet').textContent=S.ab;$('pBet').textContent=S.pb;
@@ -391,7 +392,7 @@ function mount(root,ctx,V){
     $('aGar').textContent=S.gar.a;$('pGar').textContent=S.gar.p;ctx.setGar(S.gar.p);
     $('aStake').hidden=!S.stake.a;$('pStake').hidden=!S.stake.p;
     $('aHand').innerHTML=S.items?`아이템 ${[0,1].map(i=>i<S.hand.a.length?'<i>?</i>':'<i class="empty"></i>').join('')}`:'';
-    setCard('a',S.ac);setCard('p',S.pc);
+    setCard('a',S.ac);setCard('p',S.reveal?S.pc:0);/* 내 카드 숫자는 공개할 때만 넣어요(뒤집히는 동안 새 카드가 비치지 않게) */
     $('aCard').classList.toggle('up',!drawing&&S.round>0);$('pCard').classList.toggle('up',S.reveal);
     for(const w of ['a','p']){const b=$(w+'Bonus');b.hidden=!S.bonus[w];b.textContent=`+${S.bonus[w]}`}
     if(V==='holdem'){

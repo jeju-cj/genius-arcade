@@ -30,6 +30,7 @@ const css=`
 .bw .tile:disabled{opacity:.2;cursor:not-allowed}
 .bw .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 `;
+GA.bwCss=css;
 function mount(root,ctx){
   const $=GA.$,L=ctx.L,ON=ctx.opp.name;
   if(!document.getElementById('css-bw')){const st=document.createElement('style');st.id='css-bw';st.textContent=css;document.head.appendChild(st)}

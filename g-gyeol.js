@@ -30,6 +30,7 @@ const COL=['#ff3b55','#ffd23a','#3a8bff'],BG=['bg0','bg1','bg2'],SH=['원','세�
 function shape(s,c){const f=COL[c],st='stroke="#000" stroke-opacity=".25" stroke-width="3"';
   return s===0?`<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="${f}" ${st}/></svg>`:s===1?`<svg viewBox="0 0 60 60"><path d="M30 5L56 52H4z" fill="${f}" ${st}/></svg>`:`<svg viewBox="0 0 60 60"><rect x="7" y="7" width="46" height="46" rx="4" fill="${f}" ${st}/></svg>`}
 const valid=(a,b,c)=>(a.s+b.s+c.s)%3===0&&(a.c+b.c+c.c)%3===0&&(a.b+b.b+c.b)%3===0;
+GA.gyeol={css,shape,valid,COL,BG,SH,CN,BN};
 function mount(root,ctx){
   const $=GA.$,L=ctx.L,ROUNDS=ctx.set.rounds,MULTI=!!ctx.field,AIS=MULTI?ctx.field:[ctx.opp];
   const SP={b:[9000,15000],a:[5500,9500],p:[3200,6000]},ER={b:.22,a:.08,p:.02},SLOW=MULTI?Math.max(2.2,AIS.length*.45):1;

@@ -38,6 +38,7 @@ function isQ(h){if(h.some(c=>c.c==='Z'))return false;return new Set(h.map(c=>c.c
 const sum=h=>h.reduce((a,c)=>a+(c.c==='Z'?0:c.n),0),mx=h=>Math.max(...h.map(c=>c.c==='Z'?0:c.n));
 function fit(card,others){if(card.c==='Z')return -6;let s=card.n/10;if(!others.some(o=>o.c===card.c))s+=2;if(!others.some(o=>o.c!=='Z'&&o.n===card.n))s+=2;return s}
 function worstIdx(h){let wi=-1,ws=Infinity;h.forEach((c,i)=>{if(c.open)return;const s=fit(c,h.filter((_,j)=>j!==i));if(s<ws){ws=s;wi=i}});return wi}
+GA.quattro={css,CL,CN,label,isQ,sum,mx,fit,BASE};
 function mount(root,ctx){
   const $=GA.$,L=ctx.L,ON=ctx.opp.name,lv=ctx.opp.lv;
   if(!document.getElementById('css-qt')){const st=document.createElement('style');st.id='css-qt';st.textContent=css;document.head.appendChild(st)}

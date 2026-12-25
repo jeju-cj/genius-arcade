@@ -89,6 +89,7 @@ function aiMove(g,L){
   for(let d=2;d<=L.depth+1;d++){const ctr={n:0};const r=search(g,d,-Infinity,Infinity,deadline,ctr);if(ctr.stop)break;best=r.m;if(Math.abs(r.v)>=9000)break}
   return best;
 }
+GA.jang={css,NAME,dirs,initial,moves,play,X,Y,idx};
 function mount(root,ctx){
   const $=GA.$,L=ctx.L,ON=ctx.opp.name;
   if(!document.getElementById('css-jg')){const st=document.createElement('style');st.id='css-jg';st.textContent=css;document.head.appendChild(st)}
